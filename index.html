@@ -19,7 +19,8 @@ header{background:linear-gradient(120deg,#102f55,#1769aa);color:white;padding:22
 main{max-width:1100px;margin:-14px auto 40px;padding:0 16px}.notice{background:white;border:1px solid var(--line);border-radius:14px;padding:13px 16px;box-shadow:0 5px 18px #18385c0b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .notice b{color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
 .card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #18385c08}
-.card h3{margin:0 0 7px;font-size:17px}.muted{color:var(--muted);font-size:13px}
+.card h3{margin:0 0 7px;font-size:17px}
+.institute-card{grid-column:span 2}.staff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.staff{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#f8fbff}.staff img{width:82px;height:96px;object-fit:cover;object-position:top center;border-radius:10px;border:2px solid white;box-shadow:0 2px 8px #18385c18}.staff b{display:block;color:var(--navy);font-size:15px}.staff small{color:var(--muted)}.muted{color:var(--muted);font-size:13px}
 .classes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .classbtn{border:1px solid var(--line);background:white;border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer;transition:.2s}
 .classbtn:hover,.classbtn.active{border-color:var(--blue);background:var(--sky)}.classbtn strong{display:block;font-size:23px;color:var(--navy)}
@@ -36,7 +37,7 @@ label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
 .question{padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0}.option{display:block;margin:9px 0;font-weight:400}
 .stat{font-size:25px;font-weight:750;color:var(--navy)}.tag{display:inline-block;background:#e7f6ef;color:#126744;padding:4px 9px;border-radius:30px;font-size:12px;font-weight:700}
 footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font-size:13px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}.subjects{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.brand h1{font-size:16px}.hero{margin-top:20px}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.institute-card{grid-column:span 1}.staff img{width:72px;height:86px}.subjects{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.brand h1{font-size:16px}.hero{margin-top:20px}}
 @media(max-width:390px){.actions{grid-template-columns:1fr 1fr}.card{padding:15px}}
 </style></head>
 <body>
@@ -63,7 +64,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 </div></section>
 <section class="section grid">
 <div class="card"><h3>🎯 हमारा उद्देश्य</h3><p class="muted">BSEB विद्यार्थियों को गुणवत्तापूर्ण नोट्स, अभ्यास और परीक्षा की तैयारी उपलब्ध कराना।</p></div>
-<div class="card"><h3>👨‍🏫 संस्थान</h3><p class="muted">Director: Jagannath Sir<br>Principal: Gopi Sir</p></div>
+<div class="card institute-card"><h3>👨‍🏫 संस्थान / Our Team</h3><div class="staff-grid"><div class="staff"><img src="director-jagannath.png" alt="Director Jagannath Sir"><div><b>Jagannath Sir</b><small>Director</small></div></div><div class="staff"><img src="principal-gopi.png" alt="Principal Gopi Sir"><div><b>Gopi Sir</b><small>Principal</small></div></div></div></div>
 <div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
 </section>
 <section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat">Pending</div><small class="muted">फीस स्थिति (डेमो)</small></div></div></section>
@@ -72,6 +73,17 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <div class="panelhead"><h3>UPI Payment Verification</h3><button class="secondary" onclick="renderFeeRecords()">Refresh</button></div>
 <p class="muted">UPI ऐप/बैंक स्टेटमेंट में वास्तविक क्रेडिट जाँचने के बाद ही किसी रिकॉर्ड को Verified करें।</p>
 <div id="adminFeeRecords"><p class="muted">अभी कोई फीस रिकॉर्ड नहीं है।</p></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<div class="panelhead"><div><h3>Class-wise Fee Dashboard</h3><p class="muted">Supabase के verified fee records से रिपोर्ट</p></div><button class="secondary" onclick="loadAdminFeeDashboard()">↻ Refresh</button></div>
+<div class="formgrid">
+  <div><label for="feeDashClass">कक्षा</label><select id="feeDashClass" onchange="loadAdminFeeDashboard()"><option value="all">सभी कक्षाएँ</option><option value="10">10th</option><option value="11">11th</option><option value="12">12th</option></select></div>
+  <div><label for="feeDashStream">Stream</label><select id="feeDashStream" onchange="loadAdminFeeDashboard()"><option value="all">सभी</option><option value="science">Science</option><option value="arts">Arts</option></select></div>
+</div>
+<div id="feeDashMessage" class="muted" style="margin:12px 0">रिपोर्ट लोड करने के लिए Refresh दबाएँ।</div>
+<div id="feeDashSummary" class="grid"></div>
+<h3 style="margin-top:18px">विद्यार्थियों की Payment List</h3>
+<div id="feeDashDetails"><p class="muted">अभी रिपोर्ट लोड नहीं हुई है।</p></div>
+<p class="muted">ध्यान दें: Pending यहाँ केवल दर्ज किए गए pending payment records हैं; जिन विद्यार्थियों की फीस की कोई entry नहीं है, उनकी due स्थिति अलग से तय करनी होगी।</p>
 </section>
 </main>
 <footer><b>CREATIVE COACHING CLASSES</b><br>Director: Jagannath Sir &nbsp; | &nbsp; Principal: Gopi Sir<br>Contact: 9523514806<br>© 2026 Creative Coaching Classes. All rights reserved.</footer>
@@ -243,11 +255,39 @@ async function realAdminLogin(){
     activeUser=data.user;activeProfile=profile;closeModals();
     document.getElementById("adminPanel").classList.remove("hidden");
     document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});
+    await loadAdminFeeDashboard();
   }catch(e){authMessage("adminAuthMessage","Admin profile नहीं मिली। "+e.message,true);}
 }
 async function secureLogout(){
   if(supabaseClient) await supabaseClient.auth.signOut();
   activeUser=null;activeProfile=null;logout();
+}
+
+async function loadAdminFeeDashboard(){
+  const msg=document.getElementById("feeDashMessage"),summaryBox=document.getElementById("feeDashSummary"),detailsBox=document.getElementById("feeDashDetails");
+  if(!msg||!summaryBox||!detailsBox)return;
+  if(!supabaseClient||!activeUser||!activeProfile||activeProfile.role!=="admin"){
+    msg.textContent="Admin login आवश्यक है।";return;
+  }
+  const cls=document.getElementById("feeDashClass").value;
+  const stream=document.getElementById("feeDashStream").value;
+  msg.textContent="रिपोर्ट लोड हो रही है…";summaryBox.innerHTML="";detailsBox.innerHTML="";
+  try{
+    let sq=supabaseClient.from("admin_fee_payment_summary").select("class_level,stream,fee_type,paid_records,paid_amount,pending_records,pending_amount,rejected_records");
+    let dq=supabaseClient.from("admin_fee_payment_details").select("fee_record_id,student_id,student_name,father_name,phone,class_level,stream,fee_type,amount,fee_month,status,receipt_number,payment_method,transaction_reference,created_at,paid_at,verified_at").order("created_at",{ascending:false}).limit(300);
+    if(cls!=="all"){sq=sq.eq("class_level",Number(cls));dq=dq.eq("class_level",Number(cls));}
+    if(stream!=="all"){sq=sq.eq("stream",stream);dq=dq.eq("stream",stream);}
+    const [sr,dr]=await Promise.all([sq,dq]);
+    if(sr.error)throw sr.error;if(dr.error)throw dr.error;
+    const rows=sr.data||[],payments=dr.data||[];
+    const totals=rows.reduce((a,r)=>({paid:a.paid+Number(r.paid_records||0),paidAmt:a.paidAmt+Number(r.paid_amount||0),pending:a.pending+Number(r.pending_records||0),pendingAmt:a.pendingAmt+Number(r.pending_amount||0),rejected:a.rejected+Number(r.rejected_records||0)}),{paid:0,paidAmt:0,pending:0,pendingAmt:0,rejected:0});
+    const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+    const stat=(v,l)=>`<div class="card"><div class="stat">${v}</div><small class="muted">${l}</small></div>`;
+    summaryBox.innerHTML=stat(totals.paid,"Paid Records")+stat(money(totals.paidAmt),"कुल Verified जमा")+stat(totals.pending,"Pending Records")+stat(money(totals.pendingAmt),"Pending राशि")+stat(totals.rejected,"Rejected Records");
+    if(!payments.length){detailsBox.innerHTML='<p class="muted">इस चयन में कोई payment record नहीं मिला।</p>';}
+    else detailsBox.innerHTML=payments.map(r=>`<div class="question"><div class="row" style="justify-content:space-between"><b>${escapeHtml(r.student_name||"नाम उपलब्ध नहीं")} · कक्षा ${escapeHtml(r.class_level??"—")}${r.stream?" · "+escapeHtml(r.stream):""}</b><span class="tag">${escapeHtml(r.status||"—")}</span></div><p class="muted">पिता: ${escapeHtml(r.father_name||"—")} · मोबाइल: ${escapeHtml(r.phone||"—")}</p><p><b>${money(r.amount)}</b> · ${escapeHtml(r.fee_type||"—")} · ${escapeHtml(r.fee_month||"—")}</p><p class="muted">रसीद: ${escapeHtml(r.receipt_number||"—")} · तरीका: ${escapeHtml(r.payment_method||"—")}</p><p class="muted">Transaction/UTR: ${escapeHtml(r.transaction_reference||"—")}</p><p class="muted">जमा: ${r.paid_at?new Date(r.paid_at).toLocaleString("en-IN"):"—"} · Verified: ${r.verified_at?new Date(r.verified_at).toLocaleString("en-IN"):"—"}</p></div>`).join("");
+    msg.textContent=`रिपोर्ट अपडेट: ${new Date().toLocaleString("en-IN")} · ${payments.length} payment records दिखाए गए।`;
+  }catch(e){msg.textContent="रिपोर्ट लोड नहीं हुई: "+(e.message||"Unknown error");detailsBox.innerHTML='<p class="muted">Supabase view permission या column name जाँचें। कोई रिकॉर्ड बदला नहीं गया।</p>';}
 }
 
 function renderFeeRecords(){
