@@ -1,0 +1,9 @@
+{
+  "name": "Creative Coaching Classes",
+  "short_name": "Creative Classes",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#123b68",
+  "description": "BSEB Class 10, 11 and 12 learning portal"
+}
