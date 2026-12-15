@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#123b68">
+<title>Creative Coaching Classes</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--navy:#123b68;--blue:#1769aa;--sky:#eaf3fc;--ink:#172536;--muted:#65758a;--line:#dce5ef;--white:#fff;--green:#13845b;--gold:#f3b642}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Devanagari",Arial,sans-serif}
+header{background:linear-gradient(120deg,#102f55,#1769aa);color:white;padding:22px 18px 28px}
+.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:26px}
+.brand h1{font-size:19px;line-height:1.2;margin:0}.brand small{opacity:.85}
+.lang{border:1px solid #ffffff66;background:#ffffff18;color:white;border-radius:10px;padding:9px 12px}
+.hero{max-width:1100px;margin:24px auto 0}.hero h2{font-size:clamp(24px,5vw,36px);margin:0 0 8px}.hero p{margin:0;color:#e4effa}
+main{max-width:1100px;margin:-14px auto 40px;padding:0 16px}.notice{background:white;border:1px solid var(--line);border-radius:14px;padding:13px 16px;box-shadow:0 5px 18px #18385c0b;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.notice b{color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px #18385c08}
+.card h3{margin:0 0 7px;font-size:17px}.muted{color:var(--muted);font-size:13px}
+.classes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.classbtn{border:1px solid var(--line);background:white;border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer;transition:.2s}
+.classbtn:hover,.classbtn.active{border-color:var(--blue);background:var(--sky)}.classbtn strong{display:block;font-size:23px;color:var(--navy)}
+.section{margin-top:22px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.sectionhead h2{font-size:20px;margin:0}
+.subjects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.subject{padding:13px;border-radius:12px;background:var(--sky);color:var(--navy);font-weight:600;font-size:14px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.action{border:1px solid var(--line);background:white;border-radius:14px;padding:16px;text-align:left;cursor:pointer}.action span{font-size:23px;display:block;margin-bottom:8px}.action b{display:block}.action:hover{border-color:var(--blue);transform:translateY(-1px)}
+button,.btn{cursor:pointer}.primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:11px 15px;font-weight:650}.secondary{background:white;color:var(--navy);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.hidden{display:none!important}
+.panel{margin-top:20px}.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;background:white;color:var(--ink)}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal{position:fixed;inset:0;background:#07182bb3;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.modal.show{display:flex}.modalbox{background:white;border-radius:18px;padding:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto}.modalbox h2{margin:0 0 8px}
+.question{padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0}.option{display:block;margin:9px 0;font-weight:400}
+.stat{font-size:25px;font-weight:750;color:var(--navy)}.tag{display:inline-block;background:#e7f6ef;color:#126744;padding:4px 9px;border-radius:30px;font-size:12px;font-weight:700}
+footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font-size:13px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.subjects{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.brand h1{font-size:16px}.hero{margin-top:20px}}
+@media(max-width:390px){.actions{grid-template-columns:1fr 1fr}.card{padding:15px}}
+</style></head>
+<body>
+<header><div class="top"><div class="brand"><div class="logo">🎓</div><div><h1>CREATIVE COACHING CLASSES</h1><small>SCIENCE • BSEB • LEARN & SUCCEED</small></div></div><button class="lang" id="langBtn" onclick="toggleLang()">हिंदी / EN</button></div>
+<div class="hero"><h2 id="welcome">आपकी सफलता की शुरुआत यहीं से</h2><p>Class 10 • Class 11 • Class 12 &nbsp; | &nbsp; BSEB Bihar Board</p></div></header>
+<main>
+<div class="notice"><span>📢</span><span><b>Welcome!</b> Creative Coaching Classes के डिजिटल लर्निंग पोर्टल में आपका स्वागत है।</span><span class="tag">BSEB 2027</span></div>
+<section class="section"><div class="sectionhead"><h2>अपनी कक्षा चुनें / Select Class</h2><span class="muted">एक कक्षा चुनें</span></div>
+<div class="classes">
+<button class="classbtn active" data-class="10" onclick="selectClass('10')"><strong>10th</strong><span class="muted">Matric</span></button>
+<button class="classbtn" data-class="11" onclick="selectClass('11')"><strong>11th</strong><span class="muted">Intermediate</span></button>
+<button class="classbtn" data-class="12" onclick="selectClass('12')"><strong>12th</strong><span class="muted">Intermediate</span></button>
+</div></section>
+<section class="section card"><div class="sectionhead"><h2 id="subjectTitle">कक्षा 10 के विषय</h2><span class="muted">Subjects</span></div><div class="subjects" id="subjects"></div></section>
+<section class="section"><div class="sectionhead"><h2>Student Services</h2><span class="muted">विद्यार्थी सुविधाएँ</span></div>
+<div class="actions">
+<button class="action" onclick="openModal('loginModal')"><span>👤</span><b>Student Login</b><small class="muted">विद्यार्थी लॉगिन</small></button>
+<button class="action" onclick="openModal('testModal')"><span>📝</span><b>Online Test</b><small class="muted">डेमो परीक्षा दें</small></button>
+<button class="action" onclick="openNotes()"><span>📚</span><b>PDF Notes</b><small class="muted">अध्ययन सामग्री</small></button>
+<button class="action" onclick="openModal('admissionModal')"><span>🧾</span><b>Online Admission</b><small class="muted">प्रवेश आवेदन</small></button>
+<button class="action" onclick="openModal('feeModal')"><span>💳</span><b>Fee Management</b><small class="muted">फीस स्थिति</small></button>
+<button class="action" onclick="openModal('paymentModal')"><span>📲</span><b>UPI Payment</b><small class="muted">UPI ID और रसीद</small></button>
+<button class="action" onclick="openModal('adminModal')"><span>🛡️</span><b>Admin Panel</b><small class="muted">प्रशासन लॉगिन</small></button>
+</div></section>
+<section class="section grid">
+<div class="card"><h3>🎯 हमारा उद्देश्य</h3><p class="muted">BSEB विद्यार्थियों को गुणवत्तापूर्ण नोट्स, अभ्यास और परीक्षा की तैयारी उपलब्ध कराना।</p></div>
+<div class="card"><h3>👨‍🏫 संस्थान</h3><p class="muted">Director: Jagannath Sir<br>Principal: Gopi Sir</p></div>
+<div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
+</section>
+<section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat">Pending</div><small class="muted">फीस स्थिति (डेमो)</small></div></div></section>
+<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="showAdmissions()">आवेदन देखें</button><div id="admissionList"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<div class="panelhead"><h3>UPI Payment Verification</h3><button class="secondary" onclick="renderFeeRecords()">Refresh</button></div>
+<p class="muted">UPI ऐप/बैंक स्टेटमेंट में वास्तविक क्रेडिट जाँचने के बाद ही किसी रिकॉर्ड को Verified करें।</p>
+<div id="adminFeeRecords"><p class="muted">अभी कोई फीस रिकॉर्ड नहीं है।</p></div>
+</section>
+</main>
+<footer><b>CREATIVE COACHING CLASSES</b><br>Director: Jagannath Sir &nbsp; | &nbsp; Principal: Gopi Sir<br>Contact: 9523514806<br>© 2026 Creative Coaching Classes. All rights reserved.</footer>
+
+<div class="modal" id="loginModal"><div class="modalbox"><div class="panelhead"><h2>Student Login / विद्यार्थी लॉगिन</h2><button class="secondary" onclick="closeModals()">✕</button></div>
+<p class="muted">Supabase सेटअप पूरा होने पर विद्यार्थी अपने रजिस्टर्ड ईमेल और पासवर्ड से लॉगिन कर सकेंगे।</p>
+<label>Email</label><input id="studentEmail" type="email" placeholder="student@example.com">
+<label>Password</label><input id="studentPassword" type="password" placeholder="पासवर्ड">
+<button class="primary" style="margin-top:15px" onclick="realStudentLogin()">Secure Login</button>
+<button class="secondary" style="margin-top:10px" onclick="openModal('registerModal')">New Student Registration</button>
+<div id="authMessage" class="muted" style="margin-top:12px"></div>
+<hr><p class="muted">Backend configure न होने पर पुराना Demo Login इस्तेमाल कर सकते हैं।</p>
+<label>Demo Student Name</label><input id="studentName" placeholder="अपना नाम लिखें"><label>Demo Student ID</label><input id="studentId" placeholder="उदाहरण: CCC1025"><label>कक्षा</label><select id="loginClass"><option>10</option><option>11</option><option>12</option></select><button class="secondary" style="margin-top:12px" onclick="studentLogin()">Demo Login</button>
+</div></div>
+<div class="modal" id="registerModal"><div class="modalbox"><div class="panelhead"><h2>Student Registration</h2><button class="secondary" onclick="closeModals()">✕</button></div>
+<label>पूरा नाम</label><input id="regName" placeholder="विद्यार्थी का नाम">
+<label>Email</label><input id="regEmail" type="email" placeholder="student@example.com">
+<label>Password (कम से कम 8 अक्षर)</label><input id="regPassword" type="password" minlength="8">
+<label>Mobile Number</label><input id="regPhone" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+<label>कक्षा</label><select id="regClass"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+<button class="primary" style="margin-top:15px" onclick="registerStudent()">Create Student Account</button><div id="registerMessage" class="muted" style="margin-top:12px"></div>
+</div></div>
+<div class="modal" id="adminModal"><div class="modalbox"><div class="panelhead"><h2>Admin Login</h2><button class="secondary" onclick="closeModals()">✕</button></div>
+<p class="muted">Configured backend में केवल admin role वाले अकाउंट को प्रवेश मिलेगा।</p>
+<label>Admin Email</label><input id="adminEmail" type="email" placeholder="admin@example.com">
+<label>Password</label><input id="adminPassword" type="password">
+<button class="primary" style="margin-top:15px" onclick="realAdminLogin()">Secure Admin Login</button><div id="adminAuthMessage" class="muted" style="margin-top:12px"></div>
+<hr><p class="muted">Demo Preview only (वास्तविक सुरक्षा नहीं)</p><label>Demo PIN</label><input id="adminPin" type="password" placeholder="1234"><button class="secondary" style="margin-top:12px" onclick="adminLogin()">Open Demo Admin</button>
+</div></div>
+<div class="modal" id="admissionModal"><div class="modalbox"><div class="panelhead"><h2>Online Admission Form</h2><button class="secondary" onclick="closeModals()">✕</button></div><form id="admissionForm"><div class="formgrid"><div><label>विद्यार्थी का नाम *</label><input required name="name"></div><div><label>अभिभावक का नाम</label><input name="guardian"></div><div><label>मोबाइल नंबर *</label><input required name="phone" pattern="[0-9]{10}" maxlength="10"></div><div><label>कक्षा *</label><select name="class" required><option value="">चुनें</option><option>10</option><option>11</option><option>12</option></select></div></div><label>विषय / Stream</label><select name="stream"><option>Science</option><option>Arts</option><option>Commerce</option><option>Class 10</option></select><label>पता</label><textarea name="address" rows="2"></textarea><button class="primary" style="margin-top:15px">आवेदन जमा करें</button></form><p class="muted">डेमो आवेदन इसी ब्राउज़र में अस्थायी रूप से सेव होगा।</p><div id="admissionMsg"></div></div></div>
+<div class="modal" id="feeModal"><div class="modalbox"><div class="panelhead"><h2>Fee Management</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>अपना Demo Student ID डालकर फीस विवरण देखें।</p><label>Student ID</label><input id="feeId" placeholder="CCC1025"><button class="primary" onclick="feeCheck()">Check Fee Status</button><div id="feeResult" style="margin-top:14px"></div><p class="muted">यह भुगतान सुविधा नहीं है। ऑनलाइन पेमेंट गेटवे बाद में जोड़ा जाएगा।</p></div></div>
+<div class="modal" id="notesModal"><div class="modalbox"><div class="panelhead"><h2>PDF Notes</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>कक्षा <b id="notesClass">10</b> के लिए अध्ययन सामग्री</p><div id="notesList" class="card"><p class="muted">अभी कोई PDF अपलोड नहीं है। Admin Panel के बैकएंड चरण में नोट्स अपलोड सुविधा जोड़ी जाएगी।</p></div></div></div>
+
+<div class="modal" id="paymentModal"><div class="modalbox">
+<div class="panelhead"><h2>UPI Fee Payment</h2><button class="secondary" onclick="closeModals()">✕</button></div>
+<div class="card" style="background:#f0f6fc;text-align:center">
+  <b>CREATIVE COACHING CLASSES</b>
+  <p class="muted">UPI ID (आपके दिए विवरण के अनुसार)</p>
+  <div class="row" style="justify-content:center"><b id="upiValue">9523514806-8@ibl</b><button class="secondary" onclick="copyUpi()">Copy</button></div>
+  <img src="upi_payment_qr.png" alt="Creative Coaching Classes UPI payment QR code" style="display:block;width:220px;max-width:100%;height:auto;margin:16px auto;background:white;padding:8px;border-radius:10px">
+  <p class="muted">अपने UPI ऐप से QR स्कैन करें और भुगतान से पहले स्क्रीन पर payee का नाम ध्यान से जाँचें।</p>
+  <a class="secondary" href="upi_payment_qr.png" download="Creative-Coaching-UPI-QR.png" style="display:inline-block;text-decoration:none">Download QR Code</a>
+</div>
+<p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
+<label>विद्यार्थी का नाम</label><input id="payStudent" placeholder="विद्यार्थी का नाम">
+<label>Student ID</label><input id="payStudentId" placeholder="Student ID">
+<label>कक्षा</label><select id="payClass"><option>10</option><option>11</option><option>12</option></select>
+<label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="राशि दर्ज करें">
+<label>फीस माह</label><select id="payMonth"><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select>
+<button class="primary" style="margin-top:15px" onclick="createPendingFee()">Create Fee Record</button>
+<div id="paymentMsg" style="margin-top:12px"></div>
+<div id="receiptArea"></div><p class="muted">भुगतान रिकॉर्ड Admin Dashboard में दिखाई देगा।</p>
+</div></div>
+
+<div class="modal" id="testModal"><div class="modalbox"><div class="panelhead"><h2>Demo Online Test</h2><button class="secondary" onclick="closeModals()">✕</button></div><p class="muted">सामान्य विज्ञान – 3 प्रश्न</p><form id="quizForm"><div class="question"><b>1. बल की SI इकाई क्या है?</b><label class="option"><input type="radio" name="q1" value="a" required> जूल</label><label class="option"><input type="radio" name="q1" value="b"> न्यूटन</label><label class="option"><input type="radio" name="q1" value="c"> वाट</label></div><div class="question"><b>2. जल का रासायनिक सूत्र है?</b><label class="option"><input type="radio" name="q2" value="a" required> H₂O</label><label class="option"><input type="radio" name="q2" value="b"> CO₂</label><label class="option"><input type="radio" name="q2" value="c"> O₂</label></div><div class="question"><b>3. पौधों में प्रकाश संश्लेषण मुख्यतः कहाँ होता है?</b><label class="option"><input type="radio" name="q3" value="a" required> जड़</label><label class="option"><input type="radio" name="q3" value="b"> क्लोरोप्लास्ट</label><label class="option"><input type="radio" name="q3" value="c"> फूल</label></div><button class="primary">Submit Test</button></form><div id="quizResult"></div></div></div>
+<script>
+const subjectsByClass={
+"10":["Science","Mathematics","Hindi","English","Social Science"],
+"11":["Physics","Chemistry","Biology","Mathematics","Hindi","English"],
+"12":["Physics","Chemistry","Biology","Mathematics","Hindi","English"]
+};
+let selectedClass="10", currentLang="hi";
+const translations={hi:{welcome:"आपकी सफलता की शुरुआत यहीं से",subjects:"कक्षा",choose:"अपनी कक्षा चुनें / Select Class"},en:{welcome:"Your success starts here",subjects:"Subjects for Class",choose:"Select your class"}};
+function selectClass(c){selectedClass=c;document.querySelectorAll(".classbtn").forEach(b=>b.classList.toggle("active",b.dataset.class===c));document.getElementById("subjectTitle").textContent=(currentLang==="hi"?"कक्षा ":"Class ")+c+(currentLang==="hi"?" के विषय":" Subjects");document.getElementById("subjects").innerHTML=subjectsByClass[c].map(s=>`<div class="subject">${s}</div>`).join("");}
+function toggleLang(){currentLang=currentLang==="hi"?"en":"hi";document.documentElement.lang=currentLang;document.getElementById("welcome").textContent=translations[currentLang].welcome;selectClass(selectedClass);}
+function openModal(id){closeModals();document.getElementById(id).classList.add("show")}
+function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("show"))}
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals()}));
+function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});}
+function adminLogin(){if(document.getElementById("adminPin").value!=="1234"){alert("Demo PIN गलत है। Demo PIN: 1234");return}closeModals();document.getElementById("adminPanel").classList.remove("hidden");document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});}
+function logout(){document.getElementById("studentPanel").classList.add("hidden");document.getElementById("adminPanel").classList.add("hidden")}
+function openNotes(){document.getElementById("notesClass").textContent=selectedClass;openModal("notesModal")}
+function feeCheck(){let id=document.getElementById("feeId").value.trim();document.getElementById("feeResult").innerHTML=id?`<div class="card"><b>${id}</b><p class="tag">Demo Status: Pending</p><p class="muted">वास्तविक फीस रिकॉर्ड अभी कनेक्ट नहीं है।</p></div>`:"कृपया Student ID डालें।"}
+let admissions=[];document.getElementById("admissionForm").addEventListener("submit",e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());admissions.push(data);document.getElementById("admissionCount").textContent=admissions.length;document.getElementById("admissionMsg").innerHTML='<p class="tag">डेमो आवेदन सफलतापूर्वक जमा हुआ!</p>';e.target.reset();});
+function showAdmissions(){let box=document.getElementById("admissionList");box.innerHTML=admissions.length?admissions.map(a=>`<div class="question"><b>${escapeHtml(a.name)}</b> – Class ${escapeHtml(a.class)}<br><small>${escapeHtml(a.phone)}</small></div>`).join(""):"<p class='muted'>अभी कोई डेमो आवेदन नहीं है।</p>";}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.getElementById("quizForm").addEventListener("submit",e=>{e.preventDefault();let f=new FormData(e.target),score=(f.get("q1")==="b")+(f.get("q2")==="a")+(f.get("q3")==="b");document.getElementById("quizResult").innerHTML=`<div class="card"><h3>आपका स्कोर: ${score}/3</h3><p>${score===3?"बहुत अच्छा!": "अच्छा प्रयास! अभ्यास जारी रखें।"}</p></div>`;});
+
+let feeRecords = [];
+function copyUpi(){
+  const upi="9523514806-8@ibl";
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(upi).then(()=>alert("UPI ID कॉपी हो गई।")).catch(()=>alert("UPI ID: "+upi));
+  } else { alert("UPI ID: "+upi); }
+}
+function createPendingFee(){
+  const name=document.getElementById("payStudent").value.trim();
+  const sid=document.getElementById("payStudentId").value.trim();
+  const cls=document.getElementById("payClass").value;
+  const amount=Number(document.getElementById("payAmount").value);
+  const month=document.getElementById("payMonth").value;
+  const msg=document.getElementById("paymentMsg");
+  if(!name || !sid || !Number.isFinite(amount) || amount<=0){
+    msg.innerHTML="<p class='muted'>कृपया नाम, Student ID और सही फीस राशि भरें।</p>"; return;
+  }
+  const rec={name,sid,cls,amount,month,status:"Pending verification",receipt:"CCC-DEMO-"+String(feeRecords.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("en-IN")};
+  feeRecords.push(rec);
+  renderFeeRecords();
+  msg.innerHTML="<p class='tag'>Fee record बनाया गया — भुगतान की पुष्टि बाकी है।</p>";
+  document.getElementById("receiptArea").innerHTML=receiptMarkup(rec);
+}
+function receiptMarkup(r){
+  return `<div class="card" id="demoReceipt" style="margin-top:14px">
+  <h3>CREATIVE COACHING CLASSES</h3><p class="muted">FEE RECORD / PAYMENT RECEIPT PREVIEW</p><hr>
+  <p><b>Record No.:</b> ${escapeHtml(r.receipt)}</p>
+  <p><b>Student:</b> ${escapeHtml(r.name)}</p><p><b>Student ID:</b> ${escapeHtml(r.sid)}</p>
+  <p><b>Class:</b> ${escapeHtml(r.cls)}th</p><p><b>Fee Month:</b> ${escapeHtml(r.month)}</p>
+  <p><b>Amount:</b> ₹${Number(r.amount).toLocaleString("en-IN")}</p>
+  <p><b>Date:</b> ${escapeHtml(r.date)}</p>
+  <p><b>Status:</b> <span class="tag">Pending verification</span></p>
+  <p class="muted">यह भुगतान की रसीद नहीं है। Admin द्वारा वास्तविक भुगतान सत्यापित होने के बाद ही आधिकारिक रसीद जारी की जा सकती है।</p>
+  <button class="secondary" onclick="window.print()">Print / Save PDF</button></div>`;
+}
+
+
+
+// Supabase auth integration. Configure supabase-config.js and apply schema.sql first.
+let supabaseClient = null;
+let activeUser = null;
+let activeProfile = null;
+function initSupabase(){
+  const cfg=window.CCC_SUPABASE_CONFIG;
+  if(window.supabase && cfg && cfg.url && cfg.anonKey && !cfg.url.includes("YOUR_PROJECT")){
+    supabaseClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+  }
+}
+function authMessage(id,msg,isError=false){
+  const el=document.getElementById(id); if(el){el.textContent=msg;el.style.color=isError?"#b42318":"#13845b";}
+}
+async function registerStudent(){
+  if(!supabaseClient){authMessage("registerMessage","पहले supabase-config.js में Project URL और anon key सेट करें।",true);return;}
+  const name=document.getElementById("regName").value.trim(), email=document.getElementById("regEmail").value.trim(), password=document.getElementById("regPassword").value, phone=document.getElementById("regPhone").value.trim(), cls=document.getElementById("regClass").value;
+  if(!name||!email||password.length<8||!/^\\d{10}$/.test(phone)){authMessage("registerMessage","सभी जानकारी सही भरें; पासवर्ड कम से कम 8 अक्षर और मोबाइल 10 अंक का हो।",true);return;}
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
+  if(error){authMessage("registerMessage",error.message,true);return;}
+  if(data.user){
+    const {error:profileError}=await supabaseClient.from("profiles").upsert({id:data.user.id,full_name:name,phone,class_level:Number(cls),role:"student"});
+    if(profileError){authMessage("registerMessage","Account बना, लेकिन profile save नहीं हुई: "+profileError.message,true);return;}
+  }
+  authMessage("registerMessage","Registration request भेज दी गई। Email confirmation आवश्यक हो सकता है; पुष्टि के बाद लॉगिन करें।");
+}
+async function fetchProfile(user){
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,phone,class_level,role").eq("id",user.id).single();
+  if(error) throw error; return data;
+}
+async function realStudentLogin(){
+  if(!supabaseClient){authMessage("authMessage","Supabase सेटअप बाकी है। README और schema.sql देखें।",true);return;}
+  const email=document.getElementById("studentEmail").value.trim(),password=document.getElementById("studentPassword").value;
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error){authMessage("authMessage",error.message,true);return;}
+  try{
+    const profile=await fetchProfile(data.user);
+    if(profile.role!=="student"){await supabaseClient.auth.signOut();authMessage("authMessage","यह अकाउंट Student के रूप में अधिकृत नहीं है।",true);return;}
+    activeUser=data.user;activeProfile=profile;closeModals();
+    document.getElementById("studentPanel").classList.remove("hidden");
+    document.getElementById("studentWelcome").textContent=`स्वागत है, ${profile.full_name} (${profile.phone||data.user.email})`;
+    document.getElementById("dashClass").textContent=profile.class_level||"—";
+    document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});
+  }catch(e){authMessage("authMessage","Profile नहीं मिली। Admin से संपर्क करें। "+e.message,true);}
+}
+async function realAdminLogin(){
+  if(!supabaseClient){authMessage("adminAuthMessage","Supabase सेटअप बाकी है। README और schema.sql देखें।",true);return;}
+  const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value;
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+  if(error){authMessage("adminAuthMessage",error.message,true);return;}
+  try{
+    const profile=await fetchProfile(data.user);
+    if(profile.role!=="admin"){await supabaseClient.auth.signOut();authMessage("adminAuthMessage","Access denied: Admin role आवश्यक है।",true);return;}
+    activeUser=data.user;activeProfile=profile;closeModals();
+    document.getElementById("adminPanel").classList.remove("hidden");
+    document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});
+  }catch(e){authMessage("adminAuthMessage","Admin profile नहीं मिली। "+e.message,true);}
+}
+async function secureLogout(){
+  if(supabaseClient) await supabaseClient.auth.signOut();
+  activeUser=null;activeProfile=null;logout();
+}
+
+function renderFeeRecords(){
+  const box=document.getElementById("adminFeeRecords");
+  if(!box) return;
+  if(!feeRecords.length){box.innerHTML="<p class='muted'>अभी कोई फीस रिकॉर्ड नहीं है।</p>";return;}
+  box.innerHTML=feeRecords.map((r,i)=>`<div class="question">
+    <div class="row" style="justify-content:space-between"><b>${escapeHtml(r.name)} · ${escapeHtml(r.sid)}</b><span class="tag">${escapeHtml(r.status)}</span></div>
+    <p class="muted">Class ${escapeHtml(r.cls)} · ${escapeHtml(r.month)} · ₹${Number(r.amount).toLocaleString("en-IN")}</p>
+    <p class="muted">Record: ${escapeHtml(r.receipt)} · ${escapeHtml(r.date)}</p>
+    ${r.status==="Paid (admin verified)" ? `<button class="secondary" onclick="printOfficialReceipt(${i})">Print Receipt</button>` : `<button class="primary" onclick="verifyFee(${i})">Mark Paid after checking bank credit</button>`}
+  </div>`).join("");
+}
+function verifyFee(i){
+  const r=feeRecords[i];
+  if(!r) return;
+  const ok=confirm("क्या आपने अपने UPI ऐप/बैंक स्टेटमेंट में इस विद्यार्थी का वास्तविक भुगतान और राशि जाँच ली है? केवल स्क्रीनशॉट या विद्यार्थी के दावे पर पुष्टि न करें।");
+  if(!ok) return;
+  r.status="Paid (admin verified)";
+  r.verifiedAt=new Date().toLocaleString("en-IN");
+  renderFeeRecords();
+  const receiptBox=document.getElementById("receiptArea");
+  if(receiptBox) receiptBox.innerHTML=receiptMarkup(r);
+}
+function printOfficialReceipt(i){
+  const r=feeRecords[i];
+  if(!r || r.status!=="Paid (admin verified)") return;
+  const w=window.open("","_blank","width=700,height=800");
+  if(!w){alert("Receipt print window blocked. Please allow pop-ups.");return;}
+  const safe=(v)=>escapeHtml(v);
+  w.document.write(`<!doctype html><html><head><title>Fee Receipt</title><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;padding:32px;color:#172536}.receipt{border:2px solid #123b68;padding:26px;max-width:620px;margin:auto}h1{color:#123b68}hr{border:0;border-top:1px solid #ccc}.paid{color:#13845b;font-weight:bold}</style></head><body><div class="receipt"><h1>CREATIVE COACHING CLASSES</h1><p>Director: Jagannath Sir | Principal: Gopi Sir</p><p>Contact: 9523514806</p><hr><h2>OFFICIAL FEE RECEIPT</h2><p><b>Receipt No:</b> ${safe(r.receipt)}</p><p><b>Student:</b> ${safe(r.name)}</p><p><b>Student ID:</b> ${safe(r.sid)}</p><p><b>Class:</b> ${safe(r.cls)}th</p><p><b>Fee Month:</b> ${safe(r.month)}</p><p><b>Amount:</b> ₹${Number(r.amount).toLocaleString("en-IN")}</p><p><b>Payment Status:</b> <span class="paid">PAID – ADMIN VERIFIED</span></p><p><b>Verified:</b> ${safe(r.verifiedAt||"")}</p><hr><p>This receipt is generated after manual verification of the credited payment.</p></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+initSupabase();
+selectClass("10");
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
