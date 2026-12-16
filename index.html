@@ -329,9 +329,9 @@ async function loadAdminStudents(){
   const box=document.getElementById("adminStudentsList");if(!box)return;
   if(!activeUser||activeProfile?.role!=="admin"){box.textContent="Admin login आवश्यक है।";return;}
   box.textContent="विद्यार्थी सूची लोड हो रही है…";
-  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,phone,class_level,created_at").eq("role","student").order("created_at",{ascending:false}).limit(500);
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,phone,class_level,created_at").eq("role","student").order("created_at",{ascending:false}).limit(500);
   if(error){box.textContent="सूची नहीं खुली: "+error.message;return;}
-  box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name)}</b> · कक्षा ${escapeHtml(s.class_level||"—")}<p class="muted">मोबाइल: ${escapeHtml(s.phone||"—")} · पंजीकरण: ${s.created_at?new Date(s.created_at).toLocaleDateString("en-IN"):"—"}</p></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
+  box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name||"नाम उपलब्ध नहीं")}</b> · कक्षा ${escapeHtml(s.class_level||"—")}<p class="muted">Email: ${escapeHtml(s.email||"—")} · मोबाइल: ${escapeHtml(s.phone||"—")} · पंजीकरण: ${s.created_at?new Date(s.created_at).toLocaleDateString("en-IN"):"—"}</p></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
 }
 
 async function uploadNote(){
