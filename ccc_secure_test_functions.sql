@@ -1,14 +1,21 @@
 -- CCC Kuwari: secure online test delivery and server-side grading
--- Additive migration. Run after ccc_platform_migration.sql and fee_dashboard_migration.sql.
--- Does not drop existing tables, columns, policies, or student records.
+-- Additive migration. Run after ccc_platform_migration.sql.
+-- Adapts the existing legacy test_attempts table without deleting records.
 
 begin;
+
+alter table public.test_attempts
+  add column if not exists test_id uuid references public.tests(id) on delete restrict,
+  add column if not exists answers jsonb not null default '{}'::jsonb,
+  add column if not exists correct_count integer not null default 0,
+  add column if not exists wrong_count integer not null default 0,
+  add column if not exists unanswered_count integer not null default 0;
 
 create index if not exists test_questions_test_sort_idx
   on public.test_questions (test_id, sort_order);
 
-create index if not exists test_attempts_student_submitted_idx
-  on public.test_attempts (student_id, submitted_at desc);
+create index if not exists test_attempts_student_created_idx
+  on public.test_attempts (student_id, created_at desc);
 
 -- A student can take a test only when the matching test-fee record is verified as paid.
 create or replace function public.ccc_student_has_paid_test_fee(p_test_id uuid)
@@ -161,10 +168,10 @@ begin
 
   -- Ignore submitted keys that do not belong to this test; no negative marking.
   insert into public.test_attempts (
-    test_id, student_id, answers, score,
+    test_id, student_id, answers, score, total_marks,
     correct_count, wrong_count, unanswered_count
   ) values (
-    p_test_id, auth.uid(), p_answers, v_score,
+    p_test_id, auth.uid(), p_answers, v_score, v_test.total_marks,
     v_correct, v_wrong, v_unanswered
   )
   returning id into v_attempt_id;
