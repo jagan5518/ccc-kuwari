@@ -70,6 +70,23 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div></section>
 <section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>Online Test Management</h3>
+<p class="muted">यहाँ से objective test बनाएं और प्रश्न manually जोड़ें। सही उत्तर केवल database में रहेगा।</p>
+<div class="formgrid">
+ <div><label for="testCreateClass">कक्षा</label><select id="testCreateClass" onchange="syncTestStream()"><option value="10">10th</option><option value="12">12th</option></select></div>
+ <div id="testCreateStreamWrap"><label for="testCreateStream">Stream</label><select id="testCreateStream"><option value="science">Science</option><option value="arts">Arts</option></select></div>
+ <div><label for="testCreateSubject">विषय</label><input id="testCreateSubject" placeholder="जैसे Physics"></div>
+ <div><label for="testCreateTitle">Test का नाम</label><input id="testCreateTitle" placeholder="जैसे Physics Chapter 1 Test"></div>
+ <div><label for="testCreateMarks">कुल अंक</label><input id="testCreateMarks" type="number" min="1" value="70"></div>
+</div>
+<div class="row" style="margin-top:14px;justify-content:space-between"><b>प्रश्न जोड़ें</b><button class="secondary" type="button" onclick="addTestQuestionRow()">+ प्रश्न जोड़ें</button></div>
+<div id="testQuestionRows"></div>
+<button class="primary" style="margin-top:14px" onclick="saveAdminTest()">Save Test & Questions</button>
+<div id="testCreateMessage" class="muted" style="margin-top:10px"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<div class="panelhead"><h3>बनाए गए Online Tests</h3><button class="secondary" onclick="loadAdminTests()">↻ Refresh</button></div>
+<div id="adminTestsList" class="muted">Test सूची लोड करने के लिए Refresh दबाएँ।</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <h3>PDF Notes Upload</h3>
 <p class="muted">केवल PDF फाइल (अधिकतम 15 MB)। अपलोड के बाद छात्र अपने Login से Notes देख पाएँगे।</p>
 <div class="formgrid">
@@ -306,12 +323,88 @@ async function realAdminLogin(){
     activeUser=data.user;activeProfile=profile;closeModals();
     document.getElementById("adminPanel").classList.remove("hidden");
     document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});
-    await loadAdminFeeDashboard(); await loadAdminStudents(); await loadAdminAdmissions();
+    await loadAdminFeeDashboard(); await loadAdminStudents(); await loadAdminAdmissions(); await loadAdminTests();
   }catch(e){authMessage("adminAuthMessage","Admin profile नहीं मिली। "+e.message,true);}
 }
 async function secureLogout(){
   if(supabaseClient) await supabaseClient.auth.signOut();
   activeUser=null;activeProfile=null;logout();
+}
+
+let adminTestQuestionCount=0;
+function syncTestStream(){
+ const cls=document.getElementById("testCreateClass").value;
+ document.getElementById("testCreateStreamWrap").classList.toggle("hidden",cls!=="12");
+}
+function addTestQuestionRow(){
+ const host=document.getElementById("testQuestionRows");
+ const n=++adminTestQuestionCount;
+ const div=document.createElement("div");
+ div.className="question";
+ div.dataset.questionRow=String(n);
+ div.innerHTML=`<div class="row" style="justify-content:space-between"><b>प्रश्न ${n}</b><button class="secondary" type="button" onclick="this.closest('[data-question-row]').remove()">हटाएँ</button></div>
+ <label>प्रश्न</label><textarea data-qtext rows="2" placeholder="प्रश्न लिखें"></textarea>
+ <div class="formgrid">
+  <div><label>विकल्प A</label><input data-opt="a" placeholder="विकल्प A"></div>
+  <div><label>विकल्प B</label><input data-opt="b" placeholder="विकल्प B"></div>
+  <div><label>विकल्प C</label><input data-opt="c" placeholder="विकल्प C"></div>
+  <div><label>विकल्प D</label><input data-opt="d" placeholder="विकल्प D"></div>
+ </div>
+ <div class="formgrid"><div><label>सही उत्तर</label><select data-correct><option value="a">A</option><option value="b">B</option><option value="c">C</option><option value="d">D</option></select></div><div><label>इस प्रश्न के अंक</label><input data-qmarks type="number" min="1" value="1"></div></div>`;
+ host.appendChild(div);
+}
+async function saveAdminTest(){
+ const msg=document.getElementById("testCreateMessage");
+ if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){msg.textContent="Admin login आवश्यक है।";return;}
+ const cls=Number(document.getElementById("testCreateClass").value);
+ const stream=cls===12?document.getElementById("testCreateStream").value:null;
+ const subject=document.getElementById("testCreateSubject").value.trim();
+ const title=document.getElementById("testCreateTitle").value.trim();
+ const total=Number(document.getElementById("testCreateMarks").value);
+ const rows=[...document.querySelectorAll("#testQuestionRows [data-question-row]")];
+ if(!subject||!title||!Number.isInteger(total)||total<1||!rows.length){msg.textContent="Test का नाम, विषय, कुल अंक और कम से कम एक प्रश्न भरें।";return;}
+ const questions=[];
+ for(const row of rows){
+  const question_text=row.querySelector("[data-qtext]").value.trim();
+  const options={a:row.querySelector('[data-opt="a"]').value.trim(),b:row.querySelector('[data-opt="b"]').value.trim(),c:row.querySelector('[data-opt="c"]').value.trim(),d:row.querySelector('[data-opt="d"]').value.trim()};
+  const correct_option=row.querySelector("[data-correct]").value;
+  const marks=Number(row.querySelector("[data-qmarks]").value);
+  if(!question_text||Object.values(options).some(v=>!v)||!Number.isInteger(marks)||marks<1){msg.textContent="हर प्रश्न के लिए प्रश्न, चारों विकल्प और सही अंक भरें।";return;}
+  questions.push({question_text,options,correct_option,marks,sort_order:questions.length+1});
+ }
+ const sum=questions.reduce((a,q)=>a+q.marks,0);
+ if(sum!==total){msg.textContent=`प्रश्नों के कुल अंक ${sum} हैं, जबकि Test के कुल अंक ${total} हैं। दोनों बराबर करें।`;return;}
+ msg.textContent="Test और प्रश्न सेव हो रहे हैं…";
+ const {data:test,error:testError}=await supabaseClient.from("tests").insert({title,class_level:cls,stream,subject,total_marks:total,is_active:false,created_by:activeUser.id}).select("id").single();
+ if(testError){msg.textContent="Test सेव नहीं हुआ: "+testError.message;return;}
+ const questionRows=questions.map(q=>({...q,test_id:test.id}));
+ const {error:qError}=await supabaseClient.from("test_questions").insert(questionRows);
+ if(qError){
+  msg.textContent="Test बना, लेकिन प्रश्न सेव नहीं हुए: "+qError.message+" · Test अभी inactive है।";
+  return;
+ }
+ const {error:activateError}=await supabaseClient.from("tests").update({is_active:true}).eq("id",test.id);
+ if(activateError){msg.textContent="प्रश्न सेव हुए, लेकिन Test Active नहीं हुआ: "+activateError.message;return;}
+ document.getElementById("testCreateSubject").value="";
+ document.getElementById("testCreateTitle").value="";
+ document.getElementById("testQuestionRows").innerHTML="";
+ adminTestQuestionCount=0;
+ msg.textContent="Test सफलतापूर्वक बन गया और Active है। विद्यार्थी इसे फीस Verify होने पर ही खोल पाएँगे।";
+ await loadAdminTests();
+}
+async function loadAdminTests(){
+ const box=document.getElementById("adminTestsList");if(!box)return;
+ if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){box.textContent="Admin login आवश्यक है।";return;}
+ box.textContent="Tests लोड हो रहे हैं…";
+ const {data,error}=await supabaseClient.from("tests").select("id,title,class_level,stream,subject,total_marks,is_active,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Test सूची नहीं खुली: "+error.message;return;}
+ box.innerHTML=data?.length?data.map(t=>`<div class="question"><div class="row" style="justify-content:space-between"><b>${escapeHtml(t.title)}</b><span class="tag">${t.is_active?"Active":"Inactive"}</span></div><p class="muted">कक्षा ${escapeHtml(t.class_level)} · ${escapeHtml(t.stream||"सामान्य")} · ${escapeHtml(t.subject)} · ${escapeHtml(t.total_marks)} अंक</p><button class="secondary" onclick="toggleAdminTest('${t.id}',${!t.is_active})">${t.is_active?"Deactivate":"Activate"}</button></div>`).join(""):"अभी कोई Test नहीं बनाया गया है।";
+}
+async function toggleAdminTest(id,active){
+ if(!activeUser||activeProfile?.role!=="admin")return;
+ const {error}=await supabaseClient.from("tests").update({is_active:active}).eq("id",id);
+ if(error){alert("स्थिति नहीं बदली: "+error.message);return;}
+ await loadAdminTests();
 }
 
 async function loadAdminFeeDashboard(){
