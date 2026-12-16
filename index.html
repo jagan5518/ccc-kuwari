@@ -222,13 +222,17 @@ async function registerStudent(){
   if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMessage("registerMessage","कृपया सही Email address भरें।",true);return;}
   if(password.length<8){authMessage("registerMessage","पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",true);return;}
   if(phone.length!==10){authMessage("registerMessage","मोबाइल नंबर में 10 अंक भरें। +91 या स्पेस डालने की जरूरत नहीं है।",true);return;}
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
+  const {data,error}=await supabaseClient.auth.signUp({
+    email,
+    password,
+    options:{data:{full_name:name,phone:phone,class_level:String(cls)}}
+  });
   if(error){authMessage("registerMessage",error.message,true);return;}
-  if(data.user){
-    const {error:profileError}=await supabaseClient.from("profiles").upsert({id:data.user.id,full_name:name,phone,class_level:Number(cls),role:"student"});
-    if(profileError){authMessage("registerMessage","Account बना, लेकिन profile save नहीं हुई: "+profileError.message,true);return;}
+  if(data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+    authMessage("registerMessage","यह Email पहले से रजिस्टर है। कृपया Student Login का उपयोग करें।",true);
+    return;
   }
-  authMessage("registerMessage","Registration request भेज दी गई। Email confirmation आवश्यक हो सकता है; पुष्टि के बाद लॉगिन करें।");
+  authMessage("registerMessage","अकाउंट बनाने का अनुरोध सफल रहा। प्रोफाइल Supabase trigger से सेव होगी। Email confirmation माँगा जाए तो पहले Email पुष्टि करें, फिर Login करें।");
 }
 async function fetchProfile(user){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,phone,class_level,role").eq("id",user.id).single();
