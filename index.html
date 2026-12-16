@@ -343,7 +343,9 @@ function addTestQuestionRow(){
  div.className="question";
  div.dataset.questionRow=String(n);
  div.innerHTML=`<div class="row" style="justify-content:space-between"><b>प्रश्न ${n}</b><button class="secondary" type="button" onclick="this.closest('[data-question-row]').remove()">हटाएँ</button></div>
- <label>प्रश्न</label><textarea data-qtext rows="2" placeholder="प्रश्न लिखें"></textarea>
+ <label>प्रश्न (यदि Manual लिख रहे हैं)</label><textarea data-qtext rows="2" placeholder="प्रश्न लिखें या नीचे PDF/फोटो अपलोड करें"></textarea>
+ <label>या प्रश्न की PDF / फोटो अपलोड करें</label><input data-qfile type="file" accept="application/pdf,image/jpeg,image/png">
+ <small class="muted">PDF, JPG या PNG · अधिकतम 15 MB</small>
  <div class="formgrid">
   <div><label>विकल्प A</label><input data-opt="a" placeholder="विकल्प A"></div>
   <div><label>विकल्प B</label><input data-opt="b" placeholder="विकल्प B"></div>
@@ -369,15 +371,30 @@ async function saveAdminTest(){
   const options={a:row.querySelector('[data-opt="a"]').value.trim(),b:row.querySelector('[data-opt="b"]').value.trim(),c:row.querySelector('[data-opt="c"]').value.trim(),d:row.querySelector('[data-opt="d"]').value.trim()};
   const correct_option=row.querySelector("[data-correct]").value;
   const marks=Number(row.querySelector("[data-qmarks]").value);
-  if(!question_text||Object.values(options).some(v=>!v)||!Number.isInteger(marks)||marks<1){msg.textContent="हर प्रश्न के लिए प्रश्न, चारों विकल्प और सही अंक भरें।";return;}
-  questions.push({question_text,options,correct_option,marks,sort_order:questions.length+1});
+  const file=row.querySelector("[data-qfile]").files[0]||null;
+  if((!question_text&&!file)||Object.values(options).some(v=>!v)||!Number.isInteger(marks)||marks<1){msg.textContent="हर प्रश्न के लिए टेक्स्ट या PDF/फोटो, चारों विकल्प और सही अंक भरें।";return;}
+  if(file&&file.size>15*1024*1024){msg.textContent="PDF/फोटो 15 MB से छोटी होनी चाहिए।";return;}
+  if(file&&!["application/pdf","image/jpeg","image/png"].includes(file.type)){msg.textContent="केवल PDF, JPG या PNG फाइल स्वीकार है।";return;}
+  questions.push({question_text:question_text||"संलग्न प्रश्नपत्र देखें",options,correct_option,marks,sort_order:questions.length+1,file});
  }
  const sum=questions.reduce((a,q)=>a+q.marks,0);
  if(sum!==total){msg.textContent=`प्रश्नों के कुल अंक ${sum} हैं, जबकि Test के कुल अंक ${total} हैं। दोनों बराबर करें।`;return;}
  msg.textContent="Test और प्रश्न सेव हो रहे हैं…";
  const {data:test,error:testError}=await supabaseClient.from("tests").insert({title,class_level:cls,stream,subject,total_marks:total,is_active:false,created_by:activeUser.id}).select("id").single();
  if(testError){msg.textContent="Test सेव नहीं हुआ: "+testError.message;return;}
- const questionRows=questions.map(q=>({...q,test_id:test.id}));
+ const questionRows=[];
+ for(const q of questions){
+  let file_path=null,file_type=null;
+  if(q.file){
+   const safeName=q.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+   file_path=test.id+"/"+crypto.randomUUID()+"-"+safeName;
+   file_type=q.file.type;
+   const {error:upError}=await supabaseClient.storage.from("ccc-test-questions").upload(file_path,q.file,{contentType:file_type,upsert:false});
+   if(upError){msg.textContent="प्रश्नपत्र फाइल अपलोड नहीं हुई: "+upError.message+" · Test inactive रहेगा।";return;}
+  }
+  const {file,...qData}=q;
+  questionRows.push({...qData,test_id:test.id,file_path,file_type});
+ }
  const {error:qError}=await supabaseClient.from("test_questions").insert(questionRows);
  if(qError){
   msg.textContent="Test बना, लेकिन प्रश्न सेव नहीं हुए: "+qError.message+" · Test अभी inactive है।";
