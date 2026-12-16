@@ -70,6 +70,18 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div></section>
 <section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="showAdmissions()">आवेदन देखें</button><div id="admissionList"></div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>PDF Notes Upload</h3>
+<p class="muted">केवल PDF फाइल (अधिकतम 15 MB)। अपलोड के बाद छात्र अपने Login से Notes देख पाएँगे।</p>
+<div class="formgrid">
+ <div><label for="noteUploadClass">कक्षा</label><select id="noteUploadClass"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
+ <div><label for="noteUploadStream">Stream</label><select id="noteUploadStream"><option value="">सामान्य / लागू नहीं</option><option value="science">Science</option><option value="arts">Arts</option></select></div>
+ <div><label for="noteUploadSubject">विषय</label><input id="noteUploadSubject" placeholder="जैसे Physics / Hindi / Sanskrit"></div>
+ <div><label for="noteUploadTitle">PDF का नाम</label><input id="noteUploadTitle" placeholder="जैसे Chapter 1 Notes"></div>
+</div>
+<label for="noteUploadFile">PDF फाइल चुनें</label><input id="noteUploadFile" type="file" accept="application/pdf,.pdf">
+<button class="primary" style="margin-top:14px" onclick="uploadNote()">Upload PDF Notes</button>
+<div id="noteUploadMessage" class="muted" style="margin-top:10px"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <div class="panelhead"><h3>UPI Payment Verification</h3><button class="secondary" onclick="renderFeeRecords()">Refresh</button></div>
 <p class="muted">UPI ऐप/बैंक स्टेटमेंट में वास्तविक क्रेडिट जाँचने के बाद ही किसी रिकॉर्ड को Verified करें।</p>
 <div id="adminFeeRecords"><p class="muted">अभी कोई फीस रिकॉर्ड नहीं है।</p></div>
@@ -321,6 +333,34 @@ async function loadAdminStudents(){
   if(error){box.textContent="सूची नहीं खुली: "+error.message;return;}
   box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name)}</b> · कक्षा ${escapeHtml(s.class_level||"—")}<p class="muted">मोबाइल: ${escapeHtml(s.phone||"—")} · पंजीकरण: ${s.created_at?new Date(s.created_at).toLocaleDateString("en-IN"):"—"}</p></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
 }
+
+async function uploadNote(){
+  const msg=document.getElementById("noteUploadMessage");
+  if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){msg.textContent="Admin login आवश्यक है।";return;}
+  const cls=Number(document.getElementById("noteUploadClass").value);
+  const stream=document.getElementById("noteUploadStream").value||null;
+  const subject=document.getElementById("noteUploadSubject").value.trim();
+  const title=document.getElementById("noteUploadTitle").value.trim();
+  const file=document.getElementById("noteUploadFile").files[0];
+  if(!subject||!title||!file){msg.textContent="कक्षा, विषय, PDF का नाम और फाइल चुनें।";return;}
+  if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){msg.textContent="केवल PDF फाइल स्वीकार है।";return;}
+  if(file.size>15*1024*1024){msg.textContent="PDF 15 MB से छोटी होनी चाहिए।";return;}
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path=cls+"/"+(stream||"general")+"/"+crypto.randomUUID()+"-"+safeName;
+  msg.textContent="PDF अपलोड हो रही है…";
+  const {error:uploadError}=await supabaseClient.storage.from("ccc-notes").upload(path,file,{contentType:"application/pdf",upsert:false});
+  if(uploadError){msg.textContent="Upload असफल: "+uploadError.message;return;}
+  const {error:rowError}=await supabaseClient.from("study_notes").insert({class_level:cls,stream,subject,title,file_path:path,is_active:true});
+  if(rowError){
+    await supabaseClient.storage.from("ccc-notes").remove([path]);
+    msg.textContent="PDF जानकारी सेव नहीं हुई: "+rowError.message;return;
+  }
+  document.getElementById("noteUploadSubject").value="";
+  document.getElementById("noteUploadTitle").value="";
+  document.getElementById("noteUploadFile").value="";
+  msg.textContent="PDF Notes सफलतापूर्वक अपलोड और सेव हो गए।";
+}
+
 async function loadNotes(){
   const box=document.getElementById("notesList"),cls=Number(document.getElementById("notesClassSelect").value);
   document.getElementById("notesClass").textContent=String(cls);
