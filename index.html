@@ -216,14 +216,16 @@ function authMessage(id,msg,isError=false){
 async function registerStudent(){
   if(!supabaseClient){authMessage("registerMessage","पहले supabase-config.js में Project URL और anon key सेट करें।",true);return;}
   const name=document.getElementById("regName").value.trim(), email=document.getElementById("regEmail").value.trim(), password=document.getElementById("regPassword").value, phone=document.getElementById("regPhone").value.trim(), cls=document.getElementById("regClass").value;
-  if(!name||!email||password.length<8||!/^\\d{10}$/.test(phone)){authMessage("registerMessage","सभी जानकारी सही भरें; पासवर्ड कम से कम 8 अक्षर और मोबाइल 10 अंक का हो।",true);return;}
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
+  if(!name||!email||password.length<8||!/^[0-9]{10}$/.test(phone)){authMessage("registerMessage","सभी जानकारी सही भरें; पासवर्ड कम से कम 8 अक्षर और मोबाइल 10 अंक का हो।",true);return;}
+  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name,phone,class_level:Number(cls)}}});
   if(error){authMessage("registerMessage",error.message,true);return;}
   if(data.user){
-    const {error:profileError}=await supabaseClient.from("profiles").upsert({id:data.user.id,full_name:name,phone,class_level:Number(cls),role:"student"});
-    if(profileError){authMessage("registerMessage","Account बना, लेकिन profile save नहीं हुई: "+profileError.message,true);return;}
+    authMessage("registerMessage",data.session
+      ?"Registration सफल! अब Student Login से प्रवेश करें।"
+      :"Registration request सफलतापूर्वक भेजी गई। Email confirmation लिंक खोलें, फिर Login करें।");
+  }else{
+    authMessage("registerMessage","Registration पूरी नहीं हुई। कृपया दोबारा प्रयास करें।",true);
   }
-  authMessage("registerMessage","Registration request भेज दी गई। Email confirmation आवश्यक हो सकता है; पुष्टि के बाद लॉगिन करें।");
 }
 async function fetchProfile(user){
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,phone,class_level,role").eq("id",user.id).single();
