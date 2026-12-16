@@ -74,7 +74,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <p class="muted">यहाँ से objective test बनाएं और प्रश्न manually जोड़ें। सही उत्तर केवल database में रहेगा।</p>
 <div class="formgrid">
  <div><label for="testCreateClass">कक्षा</label><select id="testCreateClass" onchange="syncTestStream()"><option value="10">10th</option><option value="12">12th</option></select></div>
- <div id="testCreateStreamWrap"><label for="testCreateStream">Stream</label><select id="testCreateStream"><option value="science">Science</option><option value="arts">Arts</option></select></div>
+ <div id="testCreateStreamWrap" class="hidden"><label for="testCreateStream">Stream</label><select id="testCreateStream"><option value="science">Science</option><option value="arts">Arts</option></select></div>
  <div><label for="testCreateSubject">विषय</label><input id="testCreateSubject" placeholder="जैसे Physics"></div>
  <div><label for="testCreateTitle">Test का नाम</label><input id="testCreateTitle" placeholder="जैसे Physics Chapter 1 Test"></div>
  <div><label for="testCreateMarks">कुल अंक</label><input id="testCreateMarks" type="number" min="1" value="70"></div>
@@ -558,5 +558,6 @@ function printOfficialReceipt(i){
 
 initSupabase();
 selectClass("10");
+syncTestStream();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js?v=3").catch(()=>{});
 </script></body></html>
