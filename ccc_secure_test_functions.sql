@@ -176,8 +176,7 @@ begin
     'percentage', round((v_score / v_test.total_marks) * 100, 2),
     'correct_count', v_correct,
     'wrong_count', v_wrong,
-    'unanswered_count', v_unanswered,
-    'pass', (v_score / v_test.total_marks) >= 0.30
+    'unanswered_count', v_unanswered
   );
 end;
 $$;
