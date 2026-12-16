@@ -215,8 +215,13 @@ function authMessage(id,msg,isError=false){
 }
 async function registerStudent(){
   if(!supabaseClient){authMessage("registerMessage","पहले supabase-config.js में Project URL और anon key सेट करें।",true);return;}
-  const name=document.getElementById("regName").value.trim(), email=document.getElementById("regEmail").value.trim(), password=document.getElementById("regPassword").value, phone=document.getElementById("regPhone").value.trim(), cls=document.getElementById("regClass").value;
-  if(!name||!email||password.length<8||!/^[0-9]{10}$/.test(phone)){authMessage("registerMessage","सभी जानकारी सही भरें; पासवर्ड कम से कम 8 अक्षर और मोबाइल 10 अंक का हो।",true);return;}
+  const name=document.getElementById("regName").value.trim(), email=document.getElementById("regEmail").value.trim(), password=document.getElementById("regPassword").value, phoneRaw=document.getElementById("regPhone").value.trim(), cls=document.getElementById("regClass").value;
+  const digitMap={"०":"0","१":"1","२":"2","३":"3","४":"4","५":"5","६":"6","७":"7","८":"8","९":"9"};
+  const phone=phoneRaw.replace(/[०-९]/g,ch=>digitMap[ch]||ch).replace(/[^0-9]/g,"");
+  if(!name){authMessage("registerMessage","कृपया पूरा नाम भरें।",true);return;}
+  if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){authMessage("registerMessage","कृपया सही Email address भरें।",true);return;}
+  if(password.length<8){authMessage("registerMessage","पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",true);return;}
+  if(phone.length!==10){authMessage("registerMessage","मोबाइल नंबर में 10 अंक भरें। +91 या स्पेस डालने की जरूरत नहीं है।",true);return;}
   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{full_name:name}}});
   if(error){authMessage("registerMessage",error.message,true);return;}
   if(data.user){
