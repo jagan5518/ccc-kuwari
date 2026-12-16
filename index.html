@@ -126,7 +126,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 </div></div>
 <div class="modal" id="admissionModal"><div class="modalbox"><div class="panelhead"><h2>Online Admission Form</h2><button class="secondary" onclick="closeModals()">✕</button></div><form id="admissionForm"><div class="formgrid"><div><label>विद्यार्थी का नाम *</label><input required name="name"></div><div><label>अभिभावक का नाम</label><input name="guardian"></div><div><label>मोबाइल नंबर *</label><input required name="phone" pattern="[0-9]{10}" maxlength="10"></div><div><label>कक्षा *</label><select name="class" required><option value="">चुनें</option><option>10</option><option>11</option><option>12</option></select></div></div><label>विषय / Stream</label><select name="stream"><option>Science</option><option>Arts</option><option>Commerce</option><option>Class 10</option></select><label>पता</label><textarea name="address" rows="2"></textarea><button class="primary" style="margin-top:15px">आवेदन जमा करें</button></form><p class="muted">डेमो आवेदन इसी ब्राउज़र में अस्थायी रूप से सेव होगा।</p><div id="admissionMsg"></div></div></div>
 <div class="modal" id="feeModal"><div class="modalbox"><div class="panelhead"><h2>Fee Management</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>अपना Demo Student ID डालकर फीस विवरण देखें।</p><label>Student ID</label><input id="feeId" placeholder="CCC1025"><button class="primary" onclick="feeCheck()">Check Fee Status</button><div id="feeResult" style="margin-top:14px"></div><p class="muted">यह भुगतान सुविधा नहीं है। ऑनलाइन पेमेंट गेटवे बाद में जोड़ा जाएगा।</p></div></div>
-<div class="modal" id="notesModal"><div class="modalbox"><div class="panelhead"><h2>PDF Notes</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>कक्षा <b id="notesClass">10</b> के लिए अध्ययन सामग्री</p><label>कक्षा चुनें</label><select id="notesClassSelect" onchange="loadNotes()"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><div id="notesList" class="card"><p class="muted">Notes लोड हो रहे हैं…</p></div></div></div>
+<div class="modal" id="notesModal"><div class="modalbox"><div class="panelhead"><h2>PDF Notes</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>कक्षा <b id="notesClass">10</b> के लिए अध्ययन सामग्री</p><label>कक्षा चुनें</label><select id="notesClassSelect" onchange="updateNotesFilters()"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><div id="notesStreamWrap" class="hidden"><label>Stream चुनें</label><select id="notesStreamSelect" onchange="updateNotesSubjects()"><option value="science">Science</option><option value="arts">Arts</option></select></div><label>विषय चुनें</label><select id="notesSubjectSelect" onchange="loadNotes()"></select><div id="notesList" class="card"><p class="muted">Notes लोड हो रहे हैं…</p></div></div></div>
 
 <div class="modal" id="paymentModal"><div class="modalbox">
 <div class="panelhead"><h2>UPI Fee Payment</h2><button class="secondary" onclick="closeModals()">✕</button></div>
@@ -166,7 +166,7 @@ document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if
 function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});}
 function adminLogin(){if(document.getElementById("adminPin").value!=="1234"){alert("Demo PIN गलत है। Demo PIN: 1234");return}closeModals();document.getElementById("adminPanel").classList.remove("hidden");document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});}
 function logout(){document.getElementById("studentPanel").classList.add("hidden");document.getElementById("adminPanel").classList.add("hidden")}
-function openNotes(){if(!activeUser){openModal("loginModal");authMessage("authMessage","PDF Notes देखने के लिए Student Login करें।",true);return;}document.getElementById("notesClass").textContent=activeProfile?.class_level||selectedClass;document.getElementById("notesClassSelect").value=String(activeProfile?.class_level||selectedClass);openModal("notesModal");loadNotes();}
+function openNotes(){if(!activeUser){openModal("loginModal");authMessage("authMessage","PDF Notes देखने के लिए Student Login करें।",true);return;}document.getElementById("notesClass").textContent=activeProfile?.class_level||selectedClass;document.getElementById("notesClassSelect").value=String(activeProfile?.class_level||selectedClass);document.getElementById("notesStreamSelect").value="science";openModal("notesModal");updateNotesFilters();}
 function feeCheck(){let id=document.getElementById("feeId").value.trim();document.getElementById("feeResult").innerHTML=id?`<div class="card"><b>${id}</b><p class="tag">Demo Status: Pending</p><p class="muted">वास्तविक फीस रिकॉर्ड अभी कनेक्ट नहीं है।</p></div>`:"कृपया Student ID डालें।"}
 let admissions=[];document.getElementById("admissionForm").addEventListener("submit",e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());admissions.push(data);document.getElementById("admissionCount").textContent=admissions.length;document.getElementById("admissionMsg").innerHTML='<p class="tag">डेमो आवेदन सफलतापूर्वक जमा हुआ!</p>';e.target.reset();});
 function showAdmissions(){let box=document.getElementById("admissionList");box.innerHTML=admissions.length?admissions.map(a=>`<div class="question"><b>${escapeHtml(a.name)}</b> – Class ${escapeHtml(a.class)}<br><small>${escapeHtml(a.phone)}</small></div>`).join(""):"<p class='muted'>अभी कोई डेमो आवेदन नहीं है।</p>";}
@@ -361,14 +361,35 @@ async function uploadNote(){
   msg.textContent="PDF Notes सफलतापूर्वक अपलोड और सेव हो गए।";
 }
 
+const notesSubjectsByClass={"10":["Science","Mathematics","Hindi","Sanskrit","Social Science"],"11":["Physics","Chemistry","Biology","Mathematics","Hindi","English"],"12":{"science":["Physics","Chemistry","Biology","Mathematics","Hindi","English"],"arts":["Hindi","English","History","Political Science","Geography","Economics","Music"]}};
+function updateNotesFilters(){
+  const cls=document.getElementById("notesClassSelect").value;
+  const streamWrap=document.getElementById("notesStreamWrap");
+  streamWrap.classList.toggle("hidden",cls!=="12");
+  updateNotesSubjects();
+}
+function updateNotesSubjects(){
+  const cls=document.getElementById("notesClassSelect").value;
+  const stream=document.getElementById("notesStreamSelect").value;
+  const subjects=cls==="12"?notesSubjectsByClass["12"][stream]:notesSubjectsByClass[cls];
+  const select=document.getElementById("notesSubjectSelect");
+  select.innerHTML=subjects.map(x=>`<option value="${x}">${x}</option>`).join("");
+  loadNotes();
+}
 async function loadNotes(){
   const box=document.getElementById("notesList"),cls=Number(document.getElementById("notesClassSelect").value);
+  const subject=document.getElementById("notesSubjectSelect").value;
+  const stream=cls===12?document.getElementById("notesStreamSelect").value:null;
   document.getElementById("notesClass").textContent=String(cls);
   if(!activeUser||!supabaseClient){box.textContent="Student Login आवश्यक है।";return;}
+  if(!subject){box.textContent="कृपया विषय चुनें।";return;}
   box.textContent="Notes लोड हो रहे हैं…";
-  const {data,error}=await supabaseClient.from("study_notes").select("id,title,subject,file_path,stream").eq("class_level",cls).eq("is_active",true).order("subject");
+  let query=supabaseClient.from("study_notes").select("id,title,subject,file_path,stream").eq("class_level",cls).eq("subject",subject).eq("is_active",true);
+  if(stream) query=query.eq("stream",stream);
+  else query=query.or("stream.is.null,stream.eq.general");
+  const {data,error}=await query.order("title");
   if(error){box.textContent="Notes लोड नहीं हुए: "+error.message;return;}
-  if(!data?.length){box.textContent="इस कक्षा के लिए अभी PDF Notes अपलोड नहीं हैं।";return;}
+  if(!data?.length){box.textContent="इस कक्षा और विषय के लिए अभी PDF Notes अपलोड नहीं हैं।";return;}
   box.innerHTML=data.map(n=>`<div class="question"><b>${escapeHtml(n.title)}</b><p class="muted">${escapeHtml(n.subject)} ${n.stream?"· "+escapeHtml(n.stream):""}</p><button class="secondary" onclick="downloadNote('${n.id}')">PDF खोलें</button></div>`).join("");
 }
 async function downloadNote(id){
