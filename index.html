@@ -151,7 +151,7 @@ function toggleLang(){currentLang=currentLang==="hi"?"en":"hi";document.document
 function openModal(id){if(id==="testModal"){alert("Online Test अभी सुरक्षित परीक्षा प्रणाली तैयार होने तक बंद है। कृपया Admin की सूचना की प्रतीक्षा करें।");return;}closeModals();document.getElementById(id).classList.add("show")}
 function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("show"))}
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals()}));
-function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"}); await loadStudentDashboard();}
+function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});}
 function adminLogin(){if(document.getElementById("adminPin").value!=="1234"){alert("Demo PIN गलत है। Demo PIN: 1234");return}closeModals();document.getElementById("adminPanel").classList.remove("hidden");document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});}
 function logout(){document.getElementById("studentPanel").classList.add("hidden");document.getElementById("adminPanel").classList.add("hidden")}
 function openNotes(){if(!activeUser){openModal("loginModal");authMessage("authMessage","PDF Notes देखने के लिए Student Login करें।",true);return;}document.getElementById("notesClass").textContent=activeProfile?.class_level||selectedClass;document.getElementById("notesClassSelect").value=String(activeProfile?.class_level||selectedClass);openModal("notesModal");loadNotes();}
@@ -249,7 +249,7 @@ async function realStudentLogin(){
     document.getElementById("studentPanel").classList.remove("hidden");
     document.getElementById("studentWelcome").textContent=`स्वागत है, ${profile.full_name} (${profile.phone||data.user.email})`;
     document.getElementById("dashClass").textContent=profile.class_level||"—";
-    document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});
+    document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"}); await loadStudentDashboard();
   }catch(e){authMessage("authMessage","Profile नहीं मिली। Admin से संपर्क करें। "+e.message,true);}
 }
 async function realAdminLogin(){
