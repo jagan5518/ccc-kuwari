@@ -67,8 +67,8 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <div class="card institute-card"><h3>👨‍🏫 संस्थान / Our Team</h3><div class="staff-grid"><div class="staff"><img src="director-jagannath.png" alt="Director Jagannath Sir"><div><b>Jagannath Sir</b><small>Director</small></div></div><div class="staff"><img src="principal-gopi.png" alt="Principal Gopi Sir"><div><b>Gopi Sir</b><small>Principal</small></div></div></div></div>
 <div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
 </section>
-<section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat">Pending</div><small class="muted">फीस स्थिति (डेमो)</small></div></div></section>
-<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="showAdmissions()">आवेदन देखें</button><div id="admissionList"></div>
+<section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div></section>
+<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="showAdmissions()">आवेदन देखें</button><div id="admissionList"></div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <div class="panelhead"><h3>UPI Payment Verification</h3><button class="secondary" onclick="renderFeeRecords()">Refresh</button></div>
 <p class="muted">UPI ऐप/बैंक स्टेटमेंट में वास्तविक क्रेडिट जाँचने के बाद ही किसी रिकॉर्ड को Verified करें।</p>
@@ -95,8 +95,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <button class="primary" style="margin-top:15px" onclick="realStudentLogin()">Secure Login</button>
 <button class="secondary" style="margin-top:10px" onclick="openModal('registerModal')">New Student Registration</button>
 <div id="authMessage" class="muted" style="margin-top:12px"></div>
-<hr><p class="muted">Backend configure न होने पर पुराना Demo Login इस्तेमाल कर सकते हैं।</p>
-<label>Demo Student Name</label><input id="studentName" placeholder="अपना नाम लिखें"><label>Demo Student ID</label><input id="studentId" placeholder="उदाहरण: CCC1025"><label>कक्षा</label><select id="loginClass"><option>10</option><option>11</option><option>12</option></select><button class="secondary" style="margin-top:12px" onclick="studentLogin()">Demo Login</button>
+<hr><p class="muted">सुरक्षा के लिए केवल रजिस्टर्ड विद्यार्थी का वास्तविक Login मान्य है।</p>
 </div></div>
 <div class="modal" id="registerModal"><div class="modalbox"><div class="panelhead"><h2>Student Registration</h2><button class="secondary" onclick="closeModals()">✕</button></div>
 <label>पूरा नाम</label><input id="regName" placeholder="विद्यार्थी का नाम">
@@ -111,11 +110,11 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <label>Admin Email</label><input id="adminEmail" type="email" placeholder="admin@example.com">
 <label>Password</label><input id="adminPassword" type="password">
 <button class="primary" style="margin-top:15px" onclick="realAdminLogin()">Secure Admin Login</button><div id="adminAuthMessage" class="muted" style="margin-top:12px"></div>
-<hr><p class="muted">Demo Preview only (वास्तविक सुरक्षा नहीं)</p><label>Demo PIN</label><input id="adminPin" type="password" placeholder="1234"><button class="secondary" style="margin-top:12px" onclick="adminLogin()">Open Demo Admin</button>
+<p class="muted">केवल Supabase में admin role दिए गए खाते को अनुमति मिलेगी।</p>
 </div></div>
 <div class="modal" id="admissionModal"><div class="modalbox"><div class="panelhead"><h2>Online Admission Form</h2><button class="secondary" onclick="closeModals()">✕</button></div><form id="admissionForm"><div class="formgrid"><div><label>विद्यार्थी का नाम *</label><input required name="name"></div><div><label>अभिभावक का नाम</label><input name="guardian"></div><div><label>मोबाइल नंबर *</label><input required name="phone" pattern="[0-9]{10}" maxlength="10"></div><div><label>कक्षा *</label><select name="class" required><option value="">चुनें</option><option>10</option><option>11</option><option>12</option></select></div></div><label>विषय / Stream</label><select name="stream"><option>Science</option><option>Arts</option><option>Commerce</option><option>Class 10</option></select><label>पता</label><textarea name="address" rows="2"></textarea><button class="primary" style="margin-top:15px">आवेदन जमा करें</button></form><p class="muted">डेमो आवेदन इसी ब्राउज़र में अस्थायी रूप से सेव होगा।</p><div id="admissionMsg"></div></div></div>
 <div class="modal" id="feeModal"><div class="modalbox"><div class="panelhead"><h2>Fee Management</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>अपना Demo Student ID डालकर फीस विवरण देखें।</p><label>Student ID</label><input id="feeId" placeholder="CCC1025"><button class="primary" onclick="feeCheck()">Check Fee Status</button><div id="feeResult" style="margin-top:14px"></div><p class="muted">यह भुगतान सुविधा नहीं है। ऑनलाइन पेमेंट गेटवे बाद में जोड़ा जाएगा।</p></div></div>
-<div class="modal" id="notesModal"><div class="modalbox"><div class="panelhead"><h2>PDF Notes</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>कक्षा <b id="notesClass">10</b> के लिए अध्ययन सामग्री</p><div id="notesList" class="card"><p class="muted">अभी कोई PDF अपलोड नहीं है। Admin Panel के बैकएंड चरण में नोट्स अपलोड सुविधा जोड़ी जाएगी।</p></div></div></div>
+<div class="modal" id="notesModal"><div class="modalbox"><div class="panelhead"><h2>PDF Notes</h2><button class="secondary" onclick="closeModals()">✕</button></div><p>कक्षा <b id="notesClass">10</b> के लिए अध्ययन सामग्री</p><label>कक्षा चुनें</label><select id="notesClassSelect" onchange="loadNotes()"><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><div id="notesList" class="card"><p class="muted">Notes लोड हो रहे हैं…</p></div></div></div>
 
 <div class="modal" id="paymentModal"><div class="modalbox">
 <div class="panelhead"><h2>UPI Fee Payment</h2><button class="secondary" onclick="closeModals()">✕</button></div>
@@ -149,13 +148,13 @@ let selectedClass="10", currentLang="hi";
 const translations={hi:{welcome:"आपकी सफलता की शुरुआत यहीं से",subjects:"कक्षा",choose:"अपनी कक्षा चुनें / Select Class"},en:{welcome:"Your success starts here",subjects:"Subjects for Class",choose:"Select your class"}};
 function selectClass(c){selectedClass=c;document.querySelectorAll(".classbtn").forEach(b=>b.classList.toggle("active",b.dataset.class===c));document.getElementById("subjectTitle").textContent=(currentLang==="hi"?"कक्षा ":"Class ")+c+(currentLang==="hi"?" के विषय":" Subjects");document.getElementById("subjects").innerHTML=subjectsByClass[c].map(s=>`<div class="subject">${s}</div>`).join("");}
 function toggleLang(){currentLang=currentLang==="hi"?"en":"hi";document.documentElement.lang=currentLang;document.getElementById("welcome").textContent=translations[currentLang].welcome;selectClass(selectedClass);}
-function openModal(id){closeModals();document.getElementById(id).classList.add("show")}
+function openModal(id){if(id==="testModal"){alert("Online Test अभी सुरक्षित परीक्षा प्रणाली तैयार होने तक बंद है। कृपया Admin की सूचना की प्रतीक्षा करें।");return;}closeModals();document.getElementById(id).classList.add("show")}
 function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("show"))}
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals()}));
-function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});}
+function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"}); await loadStudentDashboard();}
 function adminLogin(){if(document.getElementById("adminPin").value!=="1234"){alert("Demo PIN गलत है। Demo PIN: 1234");return}closeModals();document.getElementById("adminPanel").classList.remove("hidden");document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});}
 function logout(){document.getElementById("studentPanel").classList.add("hidden");document.getElementById("adminPanel").classList.add("hidden")}
-function openNotes(){document.getElementById("notesClass").textContent=selectedClass;openModal("notesModal")}
+function openNotes(){if(!activeUser){openModal("loginModal");authMessage("authMessage","PDF Notes देखने के लिए Student Login करें।",true);return;}document.getElementById("notesClass").textContent=activeProfile?.class_level||selectedClass;document.getElementById("notesClassSelect").value=String(activeProfile?.class_level||selectedClass);openModal("notesModal");loadNotes();}
 function feeCheck(){let id=document.getElementById("feeId").value.trim();document.getElementById("feeResult").innerHTML=id?`<div class="card"><b>${id}</b><p class="tag">Demo Status: Pending</p><p class="muted">वास्तविक फीस रिकॉर्ड अभी कनेक्ट नहीं है।</p></div>`:"कृपया Student ID डालें।"}
 let admissions=[];document.getElementById("admissionForm").addEventListener("submit",e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.target).entries());admissions.push(data);document.getElementById("admissionCount").textContent=admissions.length;document.getElementById("admissionMsg").innerHTML='<p class="tag">डेमो आवेदन सफलतापूर्वक जमा हुआ!</p>';e.target.reset();});
 function showAdmissions(){let box=document.getElementById("admissionList");box.innerHTML=admissions.length?admissions.map(a=>`<div class="question"><b>${escapeHtml(a.name)}</b> – Class ${escapeHtml(a.class)}<br><small>${escapeHtml(a.phone)}</small></div>`).join(""):"<p class='muted'>अभी कोई डेमो आवेदन नहीं है।</p>";}
@@ -264,7 +263,7 @@ async function realAdminLogin(){
     activeUser=data.user;activeProfile=profile;closeModals();
     document.getElementById("adminPanel").classList.remove("hidden");
     document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});
-    await loadAdminFeeDashboard();
+    await loadAdminFeeDashboard(); await loadAdminStudents();
   }catch(e){authMessage("adminAuthMessage","Admin profile नहीं मिली। "+e.message,true);}
 }
 async function secureLogout(){
@@ -297,6 +296,47 @@ async function loadAdminFeeDashboard(){
     else detailsBox.innerHTML=payments.map(r=>`<div class="question"><div class="row" style="justify-content:space-between"><b>${escapeHtml(r.student_name||"नाम उपलब्ध नहीं")} · कक्षा ${escapeHtml(r.class_level??"—")}${r.stream?" · "+escapeHtml(r.stream):""}</b><span class="tag">${escapeHtml(r.status||"—")}</span></div><p class="muted">पिता: ${escapeHtml(r.father_name||"—")} · मोबाइल: ${escapeHtml(r.phone||"—")}</p><p><b>${money(r.amount)}</b> · ${escapeHtml(r.fee_type||"—")} · ${escapeHtml(r.fee_month||"—")}</p><p class="muted">रसीद: ${escapeHtml(r.receipt_number||"—")} · तरीका: ${escapeHtml(r.payment_method||"—")}</p><p class="muted">Transaction/UTR: ${escapeHtml(r.transaction_reference||"—")}</p><p class="muted">जमा: ${r.paid_at?new Date(r.paid_at).toLocaleString("en-IN"):"—"} · Verified: ${r.verified_at?new Date(r.verified_at).toLocaleString("en-IN"):"—"}</p></div>`).join("");
     msg.textContent=`रिपोर्ट अपडेट: ${new Date().toLocaleString("en-IN")} · ${payments.length} payment records दिखाए गए।`;
   }catch(e){msg.textContent="रिपोर्ट लोड नहीं हुई: "+(e.message||"Unknown error");detailsBox.innerHTML='<p class="muted">Supabase view permission या column name जाँचें। कोई रिकॉर्ड बदला नहीं गया।</p>';}
+}
+
+async function loadStudentDashboard(){
+  if(!supabaseClient||!activeUser||!activeProfile||activeProfile.role!=="student")return;
+  const feeEl=document.getElementById("dashFeeStatus"),testsEl=document.getElementById("dashTests"),info=document.getElementById("studentFeeInfo");
+  try{
+    const [fees,attempts]=await Promise.all([
+      supabaseClient.from("fee_records").select("amount,fee_type,status,fee_month,created_at").eq("student_id",activeUser.id).order("created_at",{ascending:false}).limit(20),
+      supabaseClient.from("test_attempts").select("id,score,submitted_at").eq("student_id",activeUser.id)
+    ]);
+    if(fees.error)throw fees.error;if(attempts.error)throw attempts.error;
+    const paid=(fees.data||[]).filter(x=>x.status==="paid");
+    feeEl.textContent=paid.length?"Paid":"Pending";
+    testsEl.textContent=String((attempts.data||[]).length);
+    info.textContent=fees.data?.length?fees.data.map(x=>`${x.fee_type||"फीस"}: ₹${Number(x.amount).toLocaleString("en-IN")} · ${x.status} · ${x.fee_month||""}`).join(" | "):"अभी कोई फीस रिकॉर्ड उपलब्ध नहीं है।";
+  }catch(e){feeEl.textContent="जाँच नहीं हुई";info.textContent="डैशबोर्ड डेटा लोड नहीं हुआ: "+e.message;}
+}
+async function loadAdminStudents(){
+  const box=document.getElementById("adminStudentsList");if(!box)return;
+  if(!activeUser||activeProfile?.role!=="admin"){box.textContent="Admin login आवश्यक है।";return;}
+  box.textContent="विद्यार्थी सूची लोड हो रही है…";
+  const {data,error}=await supabaseClient.from("profiles").select("id,full_name,phone,class_level,created_at").eq("role","student").order("created_at",{ascending:false}).limit(500);
+  if(error){box.textContent="सूची नहीं खुली: "+error.message;return;}
+  box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name)}</b> · कक्षा ${escapeHtml(s.class_level||"—")}<p class="muted">मोबाइल: ${escapeHtml(s.phone||"—")} · पंजीकरण: ${s.created_at?new Date(s.created_at).toLocaleDateString("en-IN"):"—"}</p></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
+}
+async function loadNotes(){
+  const box=document.getElementById("notesList"),cls=Number(document.getElementById("notesClassSelect").value);
+  document.getElementById("notesClass").textContent=String(cls);
+  if(!activeUser||!supabaseClient){box.textContent="Student Login आवश्यक है।";return;}
+  box.textContent="Notes लोड हो रहे हैं…";
+  const {data,error}=await supabaseClient.from("study_notes").select("id,title,subject,file_path,stream").eq("class_level",cls).eq("is_active",true).order("subject");
+  if(error){box.textContent="Notes लोड नहीं हुए: "+error.message;return;}
+  if(!data?.length){box.textContent="इस कक्षा के लिए अभी PDF Notes अपलोड नहीं हैं।";return;}
+  box.innerHTML=data.map(n=>`<div class="question"><b>${escapeHtml(n.title)}</b><p class="muted">${escapeHtml(n.subject)} ${n.stream?"· "+escapeHtml(n.stream):""}</p><button class="secondary" onclick="downloadNote('${n.id}')">PDF खोलें</button></div>`).join("");
+}
+async function downloadNote(id){
+  const {data,error}=await supabaseClient.from("study_notes").select("file_path").eq("id",id).eq("is_active",true).single();
+  if(error){alert("PDF जानकारी नहीं मिली: "+error.message);return;}
+  const {data:link,error:storageError}=await supabaseClient.storage.from("ccc-notes").createSignedUrl(data.file_path,300);
+  if(storageError){alert("PDF नहीं खुली। Admin से Storage bucket 'ccc-notes' जाँचने को कहें। "+storageError.message);return;}
+  window.open(link.signedUrl,"_blank","noopener");
 }
 
 function renderFeeRecords(){
