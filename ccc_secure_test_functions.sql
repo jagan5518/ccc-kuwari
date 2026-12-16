@@ -92,7 +92,7 @@ declare
   v_questions jsonb;
 begin
   if auth.uid() is null then
-    raise exception 'कृपया विद्यार्थी लॉगिन करें।';
+    raise exception 'Please log in as a student.';
   end if;
 
   select * into v_test
@@ -100,11 +100,11 @@ begin
   where id = p_test_id and is_active = true;
 
   if not found then
-    raise exception 'यह परीक्षा उपलब्ध नहीं है।';
+    raise exception 'This test is not available.';
   end if;
 
   if not public.ccc_student_has_paid_test_fee(p_test_id) then
-    raise exception 'इस परीक्षा की फीस Admin द्वारा Verify होने के बाद ही टेस्ट खुलेगा।';
+    raise exception 'Test fee must be verified by admin before starting.';
   end if;
 
   select coalesce(jsonb_agg(
@@ -123,7 +123,7 @@ begin
   where q.test_id = p_test_id;
 
   if jsonb_array_length(v_questions) = 0 then
-    raise exception 'इस परीक्षा में अभी प्रश्न नहीं जोड़े गए हैं।';
+    raise exception 'No questions have been added to this test yet.';
   end if;
 
   return jsonb_build_object(
@@ -157,11 +157,11 @@ declare
   v_answer text;
 begin
   if auth.uid() is null then
-    raise exception 'कृपया विद्यार्थी लॉगिन करें।';
+    raise exception 'Please log in as a student.';
   end if;
 
   if jsonb_typeof(p_answers) <> 'object' then
-    raise exception 'उत्तर सही प्रारूप में नहीं हैं।';
+    raise exception 'Answers are not in the correct format.';
   end if;
 
   select * into v_test
@@ -169,11 +169,11 @@ begin
   where id = p_test_id and is_active = true;
 
   if not found then
-    raise exception 'यह परीक्षा उपलब्ध नहीं है।';
+    raise exception 'This test is not available.';
   end if;
 
   if not public.ccc_student_has_paid_test_fee(p_test_id) then
-    raise exception 'टेस्ट फीस Verify नहीं हुई है।';
+    raise exception 'Test fee has not been verified.';
   end if;
 
   select count(*) into v_total
@@ -181,7 +181,7 @@ begin
   where test_id = p_test_id;
 
   if v_total = 0 then
-    raise exception 'इस परीक्षा में प्रश्न उपलब्ध नहीं हैं।';
+    raise exception 'No questions are available for this test.';
   end if;
 
   for q in
@@ -255,7 +255,7 @@ declare
   v_questions jsonb;
 begin
   if auth.uid() is null then
-    raise exception 'कृपया विद्यार्थी लॉगिन करें।';
+    raise exception 'Please log in as a student.';
   end if;
 
   select * into v_test
@@ -263,11 +263,11 @@ begin
   where id = p_test_id and is_active = true;
 
   if not found then
-    raise exception 'यह परीक्षा उपलब्ध नहीं है।';
+    raise exception 'This test is not available.';
   end if;
 
   if not public.ccc_student_has_paid_test_fee(p_test_id) then
-    raise exception 'इस परीक्षा की फीस Admin द्वारा Verify होने के बाद ही टेस्ट खुलेगा।';
+    raise exception 'Test fee must be verified by admin before starting.';
   end if;
 
   select coalesce(jsonb_agg(
@@ -284,7 +284,7 @@ begin
   where q.test_id = p_test_id;
 
   if jsonb_array_length(v_questions) = 0 then
-    raise exception 'इस परीक्षा में अभी प्रश्न नहीं जोड़े गए हैं।';
+    raise exception 'No questions have been added to this test yet.';
   end if;
 
   return jsonb_build_object(
@@ -318,11 +318,11 @@ declare
   v_answer text;
 begin
   if auth.uid() is null then
-    raise exception 'कृपया विद्यार्थी लॉगिन करें।';
+    raise exception 'Please log in as a student.';
   end if;
 
   if jsonb_typeof(p_answers) <> 'object' then
-    raise exception 'उत्तर सही प्रारूप में नहीं हैं।';
+    raise exception 'Answers are not in the correct format.';
   end if;
 
   select * into v_test
@@ -330,11 +330,11 @@ begin
   where id = p_test_id and is_active = true;
 
   if not found then
-    raise exception 'यह परीक्षा उपलब्ध नहीं है।';
+    raise exception 'This test is not available.';
   end if;
 
   if not public.ccc_student_has_paid_test_fee(p_test_id) then
-    raise exception 'टेस्ट फीस Verify नहीं हुई है।';
+    raise exception 'Test fee has not been verified.';
   end if;
 
   select count(*) into v_total
@@ -342,7 +342,7 @@ begin
   where test_id = p_test_id;
 
   if v_total = 0 then
-    raise exception 'इस परीक्षा में प्रश्न उपलब्ध नहीं हैं।';
+    raise exception 'No questions are available for this test.';
   end if;
 
   for q in
