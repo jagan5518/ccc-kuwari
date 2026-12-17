@@ -68,7 +68,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
 </section>
 <section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div></section>
-<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div>
+<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Student Test Results</h3><button class="secondary" onclick="loadAdminTestResults()">↻ Results Refresh</button></div><div id="adminTestResults" class="muted">Admin login के बाद परिणाम लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <h3>Online Test Management</h3>
 <p class="muted">यहाँ से objective test बनाएं और प्रश्न manually जोड़ें। सही उत्तर केवल database में रहेगा।</p>
@@ -323,7 +323,7 @@ async function realAdminLogin(){
     activeUser=data.user;activeProfile=profile;closeModals();
     document.getElementById("adminPanel").classList.remove("hidden");
     document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});
-    await loadAdminFeeDashboard(); await loadAdminStudents(); await loadAdminAdmissions(); await loadAdminTests();
+    await loadAdminFeeDashboard(); await loadAdminStudents(); await loadAdminAdmissions(); await loadAdminTests(); await loadAdminTestResults();
   }catch(e){authMessage("adminAuthMessage","Admin profile नहीं मिली। "+e.message,true);}
 }
 async function secureLogout(){
@@ -457,7 +457,7 @@ async function loadStudentDashboard(){
   try{
     const [fees,attempts]=await Promise.all([
       supabaseClient.from("fee_records").select("amount,fee_type,status,fee_month,created_at").eq("student_id",activeUser.id).order("created_at",{ascending:false}).limit(20),
-      supabaseClient.from("test_attempts").select("id,score,submitted_at").eq("student_id",activeUser.id)
+      supabaseClient.from("test_attempts").select("id,score,created_at").eq("student_id",activeUser.id)
     ]);
     if(fees.error)throw fees.error;if(attempts.error)throw attempts.error;
     const paid=(fees.data||[]).filter(x=>x.status==="paid");
@@ -465,6 +465,28 @@ async function loadStudentDashboard(){
     testsEl.textContent=String((attempts.data||[]).length);
     info.textContent=fees.data?.length?fees.data.map(x=>`${x.fee_type||"फीस"}: ₹${Number(x.amount).toLocaleString("en-IN")} · ${x.status} · ${x.fee_month||""}`).join(" | "):"अभी कोई फीस रिकॉर्ड उपलब्ध नहीं है।";
   }catch(e){feeEl.textContent="जाँच नहीं हुई";info.textContent="डैशबोर्ड डेटा लोड नहीं हुआ: "+e.message;}
+}
+async function loadAdminTestResults(){
+ const box=document.getElementById("adminTestResults");
+ if(!box)return;
+ if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){box.textContent="Admin login आवश्यक है।";return;}
+ box.textContent="परिणाम लोड हो रहे हैं…";
+ const {data:attempts,error}=await supabaseClient.from("test_attempts").select("id,student_id,test_id,score,total_marks,correct_count,wrong_count,unanswered_count,created_at").order("created_at",{ascending:false}).limit(300);
+ if(error){box.textContent="परिणाम नहीं खुले: "+error.message;return;}
+ if(!attempts?.length){box.textContent="अभी कोई विद्यार्थी टेस्ट नहीं दिया है।";return;}
+ const studentIds=[...new Set(attempts.map(a=>a.student_id).filter(Boolean))];
+ const testIds=[...new Set(attempts.map(a=>a.test_id).filter(Boolean))];
+ const [students,tests]=await Promise.all([
+  studentIds.length?supabaseClient.from("profiles").select("id,full_name,phone,class_level").in("id",studentIds):Promise.resolve({data:[],error:null}),
+  testIds.length?supabaseClient.from("tests").select("id,title,subject").in("id",testIds):Promise.resolve({data:[],error:null})
+ ]);
+ if(students.error||tests.error){box.textContent="विवरण नहीं खुले: "+(students.error||tests.error).message;return;}
+ const sm=new Map((students.data||[]).map(x=>[x.id,x])),tm=new Map((tests.data||[]).map(x=>[x.id,x]));
+ box.innerHTML=attempts.map(a=>{
+  const s=sm.get(a.student_id)||{},t=tm.get(a.test_id)||{};
+  const pct=a.total_marks?((Number(a.score)/Number(a.total_marks))*100).toFixed(1):"0.0";
+  return '<div class="question"><b>'+escapeHtml(s.full_name||"विद्यार्थी")+' · '+escapeHtml(t.title||"Test")+'</b><p class="muted">मोबाइल: '+escapeHtml(s.phone||"—")+' · कक्षा: '+escapeHtml(s.class_level||"—")+' · विषय: '+escapeHtml(t.subject||"—")+'</p><p><b>अंक: '+escapeHtml(a.score)+' / '+escapeHtml(a.total_marks)+' ('+pct+'%)</b></p><p class="muted">सही: '+escapeHtml(a.correct_count)+' · गलत: '+escapeHtml(a.wrong_count)+' · छोड़े: '+escapeHtml(a.unanswered_count)+' · '+escapeHtml(a.created_at?new Date(a.created_at).toLocaleString("en-IN"):"")+'</p></div>';
+ }).join("");
 }
 async function loadAdminStudents(){
   const box=document.getElementById("adminStudentsList");if(!box)return;
