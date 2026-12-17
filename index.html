@@ -542,7 +542,18 @@ async function loadAdminStudents(){
   box.textContent="विद्यार्थी सूची लोड हो रही है…";
   const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email,phone,class_level,created_at").eq("role","student").order("created_at",{ascending:false}).limit(500);
   if(error){box.textContent="सूची नहीं खुली: "+error.message;return;}
-  box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name||"नाम उपलब्ध नहीं")}</b> · कक्षा ${escapeHtml(s.class_level||"—")}<p class="muted">Email: ${escapeHtml(s.email||"—")} · मोबाइल: ${escapeHtml(s.phone||"—")} · पंजीकरण: ${s.created_at?new Date(s.created_at).toLocaleDateString("en-IN"):"—"}</p></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
+  box.innerHTML=data.length?data.map(s=>`<div class="question"><b>${escapeHtml(s.full_name||"नाम उपलब्ध नहीं")}</b><p class="muted">Email: ${escapeHtml(s.email||"—")} · मोबाइल: ${escapeHtml(s.phone||"—")} · अभी की कक्षा: ${escapeHtml(s.class_level||"—")}</p><div class="row"><select id="classEdit_${s.id}" aria-label="विद्यार्थी की कक्षा चुनें"><option value="10" ${Number(s.class_level)===10?"selected":""}>10वीं</option><option value="11" ${Number(s.class_level)===11?"selected":""}>11वीं</option><option value="12" ${Number(s.class_level)===12?"selected":""}>12वीं</option></select><button class="secondary" onclick="saveStudentClass('${s.id}')">कक्षा सेव करें</button></div></div>`).join(""):"अभी कोई विद्यार्थी प्रोफाइल उपलब्ध नहीं है।";
+}
+async function saveStudentClass(studentId){
+  if(!activeUser||activeProfile?.role!=="admin"){alert("Admin login आवश्यक है।");return;}
+  const field=document.getElementById("classEdit_"+studentId);
+  if(!field)return;
+  const classLevel=Number(field.value);
+  if(![10,11,12].includes(classLevel)){alert("कृपया सही कक्षा चुनें।");return;}
+  const {error}=await supabaseClient.from("profiles").update({class_level:classLevel}).eq("id",studentId).eq("role","student");
+  if(error){alert("कक्षा सेव नहीं हुई: "+error.message);return;}
+  alert("विद्यार्थी की कक्षा सेव हो गई।");
+  await loadAdminStudents();
 }
 
 async function uploadNote(){
