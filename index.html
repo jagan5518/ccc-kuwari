@@ -67,7 +67,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <div class="card institute-card"><h3>👨‍🏫 संस्थान / Our Team</h3><div class="staff-grid"><div class="staff"><img src="director-jagannath.png" alt="Director Jagannath Sir"><div><b>Jagannath Sir</b><small>Director</small></div></div><div class="staff"><img src="principal-gopi.png" alt="Principal Gopi Sir"><div><b>Gopi Sir</b><small>Principal</small></div></div></div></div>
 <div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
 </section>
-<section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div></section>
+<section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Available Online Tests</h3><button class="secondary" onclick="loadAvailableTests()">↻ Refresh</button></div><div id="studentAvailableTests" class="muted">टेस्ट लोड हो रहे हैं…</div><div id="studentTestRunner" style="margin-top:14px"></div></section>
 <section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Student Test Results</h3><button class="secondary" onclick="loadAdminTestResults()">↻ Results Refresh</button></div><div id="adminTestResults" class="muted">Admin login के बाद परिणाम लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <h3>Online Test Management</h3>
@@ -309,7 +309,7 @@ async function realStudentLogin(){
     document.getElementById("studentPanel").classList.remove("hidden");
     document.getElementById("studentWelcome").textContent=`स्वागत है, ${profile.full_name} (${profile.phone||data.user.email})`;
     document.getElementById("dashClass").textContent=profile.class_level||"—";
-    document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"}); await loadStudentDashboard();
+    document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"}); await loadStudentDashboard(); await loadAvailableTests();
   }catch(e){authMessage("authMessage","Profile नहीं मिली। Admin से संपर्क करें। "+e.message,true);}
 }
 async function realAdminLogin(){
@@ -465,6 +465,54 @@ async function loadStudentDashboard(){
     testsEl.textContent=String((attempts.data||[]).length);
     info.textContent=fees.data?.length?fees.data.map(x=>`${x.fee_type||"फीस"}: ₹${Number(x.amount).toLocaleString("en-IN")} · ${x.status} · ${x.fee_month||""}`).join(" | "):"अभी कोई फीस रिकॉर्ड उपलब्ध नहीं है।";
   }catch(e){feeEl.textContent="जाँच नहीं हुई";info.textContent="डैशबोर्ड डेटा लोड नहीं हुआ: "+e.message;}
+}
+
+async function loadAvailableTests(){
+ const box=document.getElementById("studentAvailableTests");
+ if(!box)return;
+ if(!supabaseClient||!activeUser||activeProfile?.role!=="student"){box.textContent="Student login आवश्यक है।";return;}
+ box.textContent="Active tests लोड हो रहे हैं…";
+ const {data,error}=await supabaseClient.from("tests").select("id,title,class_level,stream,subject,total_marks").eq("is_active",true).eq("class_level",Number(activeProfile.class_level||0)).order("created_at",{ascending:false});
+ if(error){box.textContent="टेस्ट लोड नहीं हुए: "+error.message;return;}
+ if(!data?.length){box.textContent="आपकी कक्षा के लिए अभी कोई Active Test उपलब्ध नहीं है।";return;}
+ box.innerHTML=data.map(t=>'<div class="question"><b>'+escapeHtml(t.title)+'</b><p class="muted">कक्षा '+escapeHtml(t.class_level)+' · '+escapeHtml(t.stream||"सामान्य")+' · '+escapeHtml(t.subject)+' · '+escapeHtml(t.total_marks)+' अंक</p><button class="primary" onclick="startStudentTest(\''+t.id+'\')">Start Test</button><p class="muted">टेस्ट फीस Admin द्वारा Paid सत्यापित होने पर ही खुलेगा।</p></div>').join("");
+}
+async function startStudentTest(testId){
+ const box=document.getElementById("studentTestRunner");
+ if(!supabaseClient||!activeUser||activeProfile?.role!=="student"){box.textContent="Student login आवश्यक है।";return;}
+ box.textContent="टेस्ट और फीस की जाँच हो रही है…";
+ const {data,error}=await supabaseClient.rpc("ccc_get_test_questions",{p_test_id:testId});
+ if(error){box.textContent="टेस्ट शुरू नहीं हुआ: "+error.message;return;}
+ const questions=data.questions||[];
+ if(!questions.length){box.textContent="इस टेस्ट में प्रश्न उपलब्ध नहीं हैं।";return;}
+ let html='<div class="card"><h3>'+escapeHtml(data.title)+'</h3><p class="muted">'+escapeHtml(data.subject)+' · कुल अंक '+escapeHtml(data.total_marks)+'</p><form id="studentLiveTestForm" data-test-id="'+escapeHtml(data.id)+'">';
+ for(const q of questions){
+  html+='<div class="question"><b>'+escapeHtml(q.sort_order)+'. '+escapeHtml(q.question_text||"संलग्न प्रश्नपत्र")+'</b><p class="muted">अंक: '+escapeHtml(q.marks)+'</p>';
+  if(q.file_path){
+   const {data:fileData,error:fileError}=await supabaseClient.storage.from("ccc-test-questions").createSignedUrl(q.file_path,300);
+   if(!fileError&&fileData?.signedUrl){html+=q.file_type==="application/pdf"?'<p><a target="_blank" rel="noopener" href="'+escapeHtml(fileData.signedUrl)+'">प्रश्नपत्र PDF खोलें</a></p>':'<img style="max-width:100%;height:auto" src="'+escapeHtml(fileData.signedUrl)+'" alt="प्रश्नपत्र">';}
+   else html+='<p class="muted">प्रश्नपत्र फाइल नहीं खुली: '+escapeHtml(fileError?.message||"Unavailable")+'</p>';
+  }
+  for(const key of ["a","b","c","d"]){html+='<label class="option"><input type="radio" name="q_'+escapeHtml(q.id)+'" value="'+key+'"> '+key.toUpperCase()+'. '+escapeHtml(q.options?.[key]||"")+'</label>';}
+  html+='</div>';
+ }
+ html+='<button class="primary" type="submit">Submit Test</button></form><div id="studentLiveTestResult"></div></div>';
+ box.innerHTML=html;
+ document.getElementById("studentLiveTestForm").addEventListener("submit",submitStudentTest);
+ box.scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function submitStudentTest(e){
+ e.preventDefault();
+ const form=e.currentTarget, testId=form.dataset.testId, result=document.getElementById("studentLiveTestResult");
+ const answers={};
+ for(const [name,value] of new FormData(form).entries()){if(name.startsWith("q_"))answers[name.slice(2)]=value;}
+ const btn=form.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Result जाँचा जा रहा है…";
+ const {data,error}=await supabaseClient.rpc("ccc_submit_test",{p_test_id:testId,p_answers:answers});
+ if(error){btn.disabled=false;btn.textContent="Submit Test";result.textContent="टेस्ट जमा नहीं हुआ: "+error.message;return;}
+ form.querySelectorAll("input").forEach(x=>x.disabled=true);
+ btn.remove();
+ result.innerHTML='<div class="question"><h3>आपका परिणाम</h3><p><b>अंक: '+escapeHtml(data.score)+' / '+escapeHtml(data.total_marks)+'</b></p><p>प्रतिशत: '+escapeHtml(data.percentage)+'%</p><p>सही: '+escapeHtml(data.correct_count)+' · गलत: '+escapeHtml(data.wrong_count)+' · बिना उत्तर: '+escapeHtml(data.unanswered_count)+'</p><p class="muted">आपका परिणाम सुरक्षित रूप से सेव हो गया है।</p></div>';
+ await loadStudentDashboard();
 }
 async function loadAdminTestResults(){
  const box=document.getElementById("adminTestResults");
