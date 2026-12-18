@@ -158,6 +158,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
 <p class="muted">भुगतान करने के बाद विद्यार्थी अपने Login से विवरण भेजें। Admin बैंक/UPI में वास्तविक क्रेडिट जाँचकर ही Paid करेगा।</p>
 <label>फीस का प्रकार</label><select id="payFeeType"><option value="test">Online Test Fee</option><option value="admission">Admission Fee</option><option value="course">Course Fee</option></select>
+<label>विद्यार्थी की कक्षा</label><select id="payClass" disabled><option value="10">10वीं</option><option value="11">11वीं</option><option value="12">12वीं</option></select>
 <div id="payStreamWrap"><label>कक्षा 12 का Stream (यदि लागू हो)</label><select id="payStream"><option value="">लागू नहीं</option><option value="science">Science</option><option value="arts">Arts</option></select></div>
 <label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="रसीद/निर्धारित राशि के अनुसार">
 <label>फीस माह / विवरण</label><input id="payMonth" placeholder="जैसे December 2026 / Test Fee">
@@ -247,6 +248,12 @@ function openStudentPayment(){
     return;
   }
   closeModals();
+  const cls=Number(activeProfile.class_level||0);
+  const classSelect=document.getElementById("payClass");
+  if(![10,11,12].includes(cls)){alert("आपकी कक्षा प्रोफाइल में सेव नहीं है। Admin से कक्षा सही करवाएँ।");return;}
+  if(classSelect)classSelect.value=String(cls);
+  const streamWrap=document.getElementById("payStreamWrap");
+  if(streamWrap)streamWrap.style.display=cls===12?"block":"none";
   const modal=document.getElementById("paymentModal");
   if(modal)modal.classList.add("show");
 }
@@ -260,8 +267,8 @@ async function createPendingFee(){
   const month=document.getElementById("payMonth").value.trim();
   const method=document.getElementById("payMethod").value;
   const txn=document.getElementById("payTxnRef").value.trim();
-  const cls=Number(activeProfile.class_level);
-  if(![10,11,12].includes(cls)){msg.textContent="आपकी कक्षा प्रोफाइल में सेव नहीं है। Admin से सही कक्षा सेव करवाएँ।";return;}
+  const cls=Number(document.getElementById("payClass").value);
+  if(![10,11,12].includes(cls)||cls!==Number(activeProfile.class_level)){msg.textContent="कक्षा आपके Student Profile से मेल नहीं खाती। Admin से सही कक्षा सेव करवाएँ।";return;}
   if(!Number.isFinite(amount)||amount<=0||!month){msg.textContent="कृपया सही राशि और फीस विवरण भरें।";return;}
   if(["upi","bank_transfer"].includes(method)&&!txn){msg.textContent="UPI/Bank भुगतान के लिए Transaction ID / UTR भरें।";return;}
   const stream=cls===12?(document.getElementById("payStream").value||null):null;
