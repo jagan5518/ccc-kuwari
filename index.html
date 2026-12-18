@@ -156,14 +156,15 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
   <a class="secondary" href="upi_payment_qr.png" download="Creative-Coaching-UPI-QR.png" style="display:inline-block;text-decoration:none">Download QR Code</a>
 </div>
 <p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
-<label>विद्यार्थी का नाम</label><input id="payStudent" placeholder="विद्यार्थी का नाम">
-<label>Student ID</label><input id="payStudentId" placeholder="Student ID">
-<label>कक्षा</label><select id="payClass"><option>10</option><option>11</option><option>12</option></select>
-<label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="राशि दर्ज करें">
-<label>फीस माह</label><select id="payMonth"><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select>
-<button class="primary" style="margin-top:15px" onclick="createPendingFee()">Create Fee Record</button>
+<p class="muted">भुगतान करने के बाद विद्यार्थी अपने Login से विवरण भेजें। Admin बैंक/UPI में वास्तविक क्रेडिट जाँचकर ही Paid करेगा।</p>
+<label>फीस का प्रकार</label><select id="payFeeType"><option value="test">Online Test Fee</option><option value="admission">Admission Fee</option><option value="course">Course Fee</option></select>
+<label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="रसीद/निर्धारित राशि के अनुसार">
+<label>फीस माह / विवरण</label><input id="payMonth" placeholder="जैसे December 2026 / Test Fee">
+<label>भुगतान का तरीका</label><select id="payMethod"><option value="upi">UPI</option><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option><option value="other">Other</option></select>
+<label>Transaction ID / UTR (यदि UPI/Bank)</label><input id="payTxnRef" maxlength="80" placeholder="Transaction reference">
+<button class="primary" style="margin-top:15px" onclick="createPendingFee()">भुगतान विवरण जमा करें</button>
 <div id="paymentMsg" style="margin-top:12px"></div>
-<div id="receiptArea"></div><p class="muted">भुगतान रिकॉर्ड Admin Dashboard में दिखाई देगा।</p>
+<div id="receiptArea"></div><p class="muted">यह केवल Pending अनुरोध है, भुगतान की रसीद नहीं।</p>
 </div></div>
 
 <div class="modal" id="testModal"><div class="modalbox"><div class="panelhead"><h2>Demo Online Test</h2><button class="secondary" onclick="closeModals()">✕</button></div><p class="muted">सामान्य विज्ञान – 3 प्रश्न</p><form id="quizForm"><div class="question"><b>1. बल की SI इकाई क्या है?</b><label class="option"><input type="radio" name="q1" value="a" required> जूल</label><label class="option"><input type="radio" name="q1" value="b"> न्यूटन</label><label class="option"><input type="radio" name="q1" value="c"> वाट</label></div><div class="question"><b>2. जल का रासायनिक सूत्र है?</b><label class="option"><input type="radio" name="q2" value="a" required> H₂O</label><label class="option"><input type="radio" name="q2" value="b"> CO₂</label><label class="option"><input type="radio" name="q2" value="c"> O₂</label></div><div class="question"><b>3. पौधों में प्रकाश संश्लेषण मुख्यतः कहाँ होता है?</b><label class="option"><input type="radio" name="q3" value="a" required> जड़</label><label class="option"><input type="radio" name="q3" value="b"> क्लोरोप्लास्ट</label><label class="option"><input type="radio" name="q3" value="c"> फूल</label></div><button class="primary">Submit Test</button></form><div id="quizResult"></div></div></div>
@@ -239,21 +240,33 @@ function copyUpi(){
     navigator.clipboard.writeText(upi).then(()=>alert("UPI ID कॉपी हो गई।")).catch(()=>alert("UPI ID: "+upi));
   } else { alert("UPI ID: "+upi); }
 }
-function createPendingFee(){
-  const name=document.getElementById("payStudent").value.trim();
-  const sid=document.getElementById("payStudentId").value.trim();
-  const cls=document.getElementById("payClass").value;
-  const amount=Number(document.getElementById("payAmount").value);
-  const month=document.getElementById("payMonth").value;
+async function createPendingFee(){
   const msg=document.getElementById("paymentMsg");
-  if(!name || !sid || !Number.isFinite(amount) || amount<=0){
-    msg.innerHTML="<p class='muted'>कृपया नाम, Student ID और सही फीस राशि भरें।</p>"; return;
+  if(!supabaseClient||!activeUser||activeProfile?.role!=="student"){
+    msg.textContent="भुगतान विवरण जमा करने के लिए Student Login करें।";return;
   }
-  const rec={name,sid,cls,amount,month,status:"Pending verification",receipt:"CCC-DEMO-"+String(feeRecords.length+1).padStart(4,"0"),date:new Date().toLocaleDateString("en-IN")};
-  feeRecords.push(rec);
-  renderFeeRecords();
-  msg.innerHTML="<p class='tag'>Fee record बनाया गया — भुगतान की पुष्टि बाकी है।</p>";
-  document.getElementById("receiptArea").innerHTML=receiptMarkup(rec);
+  const feeType=document.getElementById("payFeeType").value;
+  const amount=Number(document.getElementById("payAmount").value);
+  const month=document.getElementById("payMonth").value.trim();
+  const method=document.getElementById("payMethod").value;
+  const txn=document.getElementById("payTxnRef").value.trim();
+  const cls=Number(activeProfile.class_level);
+  if(![10,11,12].includes(cls)){msg.textContent="आपकी कक्षा प्रोफाइल में सेव नहीं है। Admin से सही कक्षा सेव करवाएँ।";return;}
+  if(!Number.isFinite(amount)||amount<=0||!month){msg.textContent="कृपया सही राशि और फीस विवरण भरें।";return;}
+  if(["upi","bank_transfer"].includes(method)&&!txn){msg.textContent="UPI/Bank भुगतान के लिए Transaction ID / UTR भरें।";return;}
+  const stream=activeProfile.stream||null;
+  msg.textContent="भुगतान अनुरोध सेव हो रहा है…";
+  const {data,error}=await supabaseClient.from("fee_records").insert({
+    student_id:activeUser.id,amount,fee_month:month,status:"pending",
+    fee_type:feeType,class_level:cls,stream,payment_method:method,
+    transaction_reference:txn||null
+  }).select("id,amount,fee_month,status,fee_type,class_level,created_at").single();
+  if(error){msg.textContent="Fee record सेव नहीं हुआ: "+error.message;return;}
+  msg.textContent="आपका भुगतान विवरण Pending Verification में सेव हो गया है। Admin वास्तविक भुगतान जाँचकर स्थिति अपडेट करेगा।";
+  document.getElementById("payAmount").value="";
+  document.getElementById("payMonth").value="";
+  document.getElementById("payTxnRef").value="";
+  await loadStudentDashboard();
 }
 function receiptMarkup(r){
   return `<div class="card" id="demoReceipt" style="margin-top:14px">
@@ -457,9 +470,28 @@ async function loadAdminFeeDashboard(){
     const stat=(v,l)=>`<div class="card"><div class="stat">${v}</div><small class="muted">${l}</small></div>`;
     summaryBox.innerHTML=stat(totals.paid,"Paid Records")+stat(money(totals.paidAmt),"कुल Verified जमा")+stat(totals.pending,"Pending Records")+stat(money(totals.pendingAmt),"Pending राशि")+stat(totals.rejected,"Rejected Records");
     if(!payments.length){detailsBox.innerHTML='<p class="muted">इस चयन में कोई payment record नहीं मिला।</p>';}
-    else detailsBox.innerHTML=payments.map(r=>`<div class="question"><div class="row" style="justify-content:space-between"><b>${escapeHtml(r.student_name||"नाम उपलब्ध नहीं")} · कक्षा ${escapeHtml(r.class_level??"—")}${r.stream?" · "+escapeHtml(r.stream):""}</b><span class="tag">${escapeHtml(r.status||"—")}</span></div><p class="muted">पिता: ${escapeHtml(r.father_name||"—")} · मोबाइल: ${escapeHtml(r.phone||"—")}</p><p><b>${money(r.amount)}</b> · ${escapeHtml(r.fee_type||"—")} · ${escapeHtml(r.fee_month||"—")}</p><p class="muted">रसीद: ${escapeHtml(r.receipt_number||"—")} · तरीका: ${escapeHtml(r.payment_method||"—")}</p><p class="muted">Transaction/UTR: ${escapeHtml(r.transaction_reference||"—")}</p><p class="muted">जमा: ${r.paid_at?new Date(r.paid_at).toLocaleString("en-IN"):"—"} · Verified: ${r.verified_at?new Date(r.verified_at).toLocaleString("en-IN"):"—"}</p></div>`).join("");
+    else detailsBox.innerHTML=payments.map(r=>`<div class="question"><div class="row" style="justify-content:space-between"><b>${escapeHtml(r.student_name||"नाम उपलब्ध नहीं")} · कक्षा ${escapeHtml(r.class_level??"—")}${r.stream?" · "+escapeHtml(r.stream):""}</b><span class="tag">${escapeHtml(r.status||"—")}</span></div><p class="muted">पिता: ${escapeHtml(r.father_name||"—")} · मोबाइल: ${escapeHtml(r.phone||"—")}</p><p><b>${money(r.amount)}</b> · ${escapeHtml(r.fee_type||"—")} · ${escapeHtml(r.fee_month||"—")}</p><p class="muted">रसीद: ${escapeHtml(r.receipt_number||"—")} · तरीका: ${escapeHtml(r.payment_method||"—")}</p><p class="muted">Transaction/UTR: ${escapeHtml(r.transaction_reference||"—")}</p><p class="muted">जमा: ${r.paid_at?new Date(r.paid_at).toLocaleString("en-IN"):"—"} · Verified: ${r.verified_at?new Date(r.verified_at).toLocaleString("en-IN"):"—"}</p>${r.status==="pending"?'<div class="row"><button class="primary" onclick="reviewFeeRecord(\''+r.fee_record_id+'\',\'paid\')">वास्तविक भुगतान जाँचकर Paid करें</button><button class="secondary" onclick="reviewFeeRecord(\''+r.fee_record_id+'\',\'rejected\')">Reject</button></div>':""}</div>`).join("");
     msg.textContent=`रिपोर्ट अपडेट: ${new Date().toLocaleString("en-IN")} · ${payments.length} payment records दिखाए गए।`;
   }catch(e){msg.textContent="रिपोर्ट लोड नहीं हुई: "+(e.message||"Unknown error");detailsBox.innerHTML='<p class="muted">Supabase view permission या column name जाँचें। कोई रिकॉर्ड बदला नहीं गया।</p>';}
+}
+
+
+async function reviewFeeRecord(recordId,status){
+  if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){alert("Admin login आवश्यक है।");return;}
+  if(!["paid","rejected"].includes(status))return;
+  const promptText=status==="paid"
+    ?"क्या आपने अपने UPI ऐप/बैंक स्टेटमेंट में सही विद्यार्थी और पूरी राशि का वास्तविक क्रेडिट स्वयं जाँच लिया है? केवल स्क्रीनशॉट/UTR देखकर Paid न करें।"
+    :"क्या आप इस Pending भुगतान अनुरोध को Reject करना चाहते हैं?";
+  if(!confirm(promptText))return;
+  const update={status,verified_by:activeUser.id,verified_at:new Date().toISOString()};
+  if(status==="paid"){
+    update.paid_at=new Date().toISOString();
+    update.receipt_number="CCC-"+Date.now().toString();
+  }
+  const {error}=await supabaseClient.from("fee_records").update(update).eq("id",recordId).eq("status","pending");
+  if(error){alert("Fee status अपडेट नहीं हुआ: "+error.message);return;}
+  alert(status==="paid"?"भुगतान Verified और Paid सेव हो गया।":"भुगतान अनुरोध Rejected सेव हो गया।");
+  await loadAdminFeeDashboard();
 }
 
 async function loadStudentDashboard(){
@@ -635,14 +667,7 @@ async function downloadNote(id){
 
 function renderFeeRecords(){
   const box=document.getElementById("adminFeeRecords");
-  if(!box) return;
-  if(!feeRecords.length){box.innerHTML="<p class='muted'>अभी कोई फीस रिकॉर्ड नहीं है।</p>";return;}
-  box.innerHTML=feeRecords.map((r,i)=>`<div class="question">
-    <div class="row" style="justify-content:space-between"><b>${escapeHtml(r.name)} · ${escapeHtml(r.sid)}</b><span class="tag">${escapeHtml(r.status)}</span></div>
-    <p class="muted">Class ${escapeHtml(r.cls)} · ${escapeHtml(r.month)} · ₹${Number(r.amount).toLocaleString("en-IN")}</p>
-    <p class="muted">Record: ${escapeHtml(r.receipt)} · ${escapeHtml(r.date)}</p>
-    ${r.status==="Paid (admin verified)" ? `<button class="secondary" onclick="printOfficialReceipt(${i})">Print Receipt</button>` : `<button class="primary" onclick="verifyFee(${i})">Mark Paid after checking bank credit</button>`}
-  </div>`).join("");
+  if(box)box.innerHTML="<p class='muted'>स्थायी Fee Records के लिए नीचे Class-wise Fee Dashboard का Refresh दबाएँ।</p>";
 }
 function verifyFee(i){
   const r=feeRecords[i];
