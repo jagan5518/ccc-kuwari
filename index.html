@@ -68,7 +68,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <div class="card"><h3>☎ संपर्क</h3><p class="muted">Phone: 9523514806<br>Board: BSEB Bihar</p></div>
 </section>
 <section class="panel card hidden" id="studentPanel"><div class="panelhead"><h2>Student Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><p id="studentWelcome"></p><div class="grid"><div class="card"><div class="stat" id="dashClass">10</div><small class="muted">आपकी कक्षा</small></div><div class="card"><div class="stat" id="dashTests">0</div><small class="muted">दिए गए टेस्ट</small></div><div class="card"><div class="stat" id="dashFeeStatus">जाँच बाकी</div><small class="muted">फीस स्थिति</small></div></div><div class="row"><button class="secondary" onclick="loadStudentDashboard()">↻ Refresh</button><button class="secondary" onclick="openNotes()">PDF Notes</button></div><div id="studentFeeInfo" class="muted" style="margin-top:12px"></div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Available Online Tests</h3><button class="secondary" onclick="loadAvailableTests()">↻ Refresh</button></div><div id="studentAvailableTests" class="muted">टेस्ट लोड हो रहे हैं…</div><div id="studentTestRunner" style="margin-top:14px"></div></section>
-<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Student Test Results</h3><button class="secondary" onclick="loadAdminTestResults()">↻ Results Refresh</button></div><div id="adminTestResults" class="muted">Admin login के बाद परिणाम लोड करें।</div>
+<section class="panel card hidden" id="adminPanel"><div class="panelhead"><h2>Admin Dashboard</h2><button class="secondary" onclick="secureLogout()">Logout</button></div><div class="grid"><div class="card"><div class="stat" id="admissionCount">0</div><small class="muted">Demo Admissions</small></div><div class="card"><div class="stat">3</div><small class="muted">कक्षाएँ</small></div><div class="card"><div class="stat">8</div><small class="muted">विषय समूह</small></div></div><p class="muted">यह केवल फ्रंटएंड डेमो है। वास्तविक विद्यार्थी रिकॉर्ड और भुगतान अभी सर्वर से जुड़े नहीं हैं।</p><button class="primary" onclick="loadAdminAdmissions()">Admission Applications Refresh</button><div class="panelhead"><h3>Pending Admissions</h3></div><div id="admissionList" class="muted">Admission login के बाद आवेदन लोड करें।</div><div class="panelhead" style="margin-top:18px"><h3>Approved Admissions</h3></div><div id="approvedAdmissionList" class="muted">Approved सूची लोड करें।</div><div class="panelhead" style="margin-top:18px"><h3>Rejected Admissions</h3></div><div id="rejectedAdmissionList" class="muted">Rejected सूची लोड करें।</div><h3 style="margin-top:18px">Registered Students</h3><button class="secondary" onclick="loadAdminStudents()">↻ Students Refresh</button><div id="adminStudentsList" class="muted">Admin login के बाद सूची लोड करें।</div><hr style="border:0;border-top:1px solid var(--line);margin:20px 0"><div class="panelhead"><h3>Student Test Results</h3><button class="secondary" onclick="loadAdminTestResults()">↻ Results Refresh</button></div><div id="adminTestResults" class="muted">Admin login के बाद परिणाम लोड करें।</div>
 <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
 <h3>Online Test Management</h3>
 <p class="muted">यहाँ से objective test बनाएं और प्रश्न manually जोड़ें। सही उत्तर केवल database में रहेगा।</p>
@@ -204,16 +204,27 @@ document.getElementById("admissionForm").addEventListener("submit",async e=>{
 });
 async function loadAdminAdmissions(){
  const box=document.getElementById("admissionList");
+ const approvedBox=document.getElementById("approvedAdmissionList");
+ const rejectedBox=document.getElementById("rejectedAdmissionList");
  if(!activeUser||activeProfile?.role!=="admin"){box.textContent="Admin login आवश्यक है।";return;}
  box.textContent="आवेदन लोड हो रहे हैं…";
+ approvedBox.textContent="Approved सूची लोड हो रही है…";
+ rejectedBox.textContent="Rejected सूची लोड हो रही है…";
  const {data,error}=await supabaseClient.from("admission_applications").select("id,student_id,student_name,guardian_name,phone,class_level,stream,address,status,created_at").order("created_at",{ascending:false}).limit(300);
- if(error){box.textContent="आवेदन नहीं खुले: "+error.message;return;}
- document.getElementById("admissionCount").textContent=String(data.length);
- if(!data.length){box.textContent="अभी कोई Admission आवेदन नहीं है।";return;}
- box.innerHTML=data.map(a=>'<div class="question"><b>'+escapeHtml(a.student_name)+' · कक्षा '+escapeHtml(a.class_level)+'</b><p class="muted">मोबाइल: '+escapeHtml(a.phone)+' · Stream: '+escapeHtml(a.stream||"—")+' · स्थिति: '+escapeHtml(a.status)+'</p><p class="muted">Email/अभिभावक: '+escapeHtml(a.guardian_name||"—")+'</p>'+(a.status==="pending"?'<button class="primary" onclick="setAdmissionStatus(\''+a.id+'\',\'approved\')">Approve</button> <button class="secondary" onclick="setAdmissionStatus(\''+a.id+'\',\'rejected\')">Reject</button>':"")+'</div>').join("");
+ if(error){box.textContent="आवेदन नहीं खुले: "+error.message;approvedBox.textContent="सूची उपलब्ध नहीं।";rejectedBox.textContent="सूची उपलब्ध नहीं।";return;}
+ const rows=data||[];
+ const pending=rows.filter(a=>a.status==="pending");
+ const approved=rows.filter(a=>a.status==="approved");
+ const rejected=rows.filter(a=>a.status==="rejected");
+ document.getElementById("admissionCount").textContent=String(pending.length);
+ const render=(items,actions)=>items.length?items.map(a=>'<div class="question"><b>'+escapeHtml(a.student_name)+' · कक्षा '+escapeHtml(a.class_level)+'</b><p class="muted">मोबाइल: '+escapeHtml(a.phone)+' · Stream: '+escapeHtml(a.stream||"—")+' · स्थिति: '+escapeHtml(a.status)+'</p><p class="muted">Email/अभिभावक: '+escapeHtml(a.guardian_name||"—")+'</p>'+actions(a)+'</div>').join(""):"<p class='muted'>इस सूची में अभी कोई आवेदन नहीं है।</p>";
+ box.innerHTML=render(pending,a=>'<button class="primary" onclick="setAdmissionStatus(\''+a.id+'\',\'approved\')">Approve</button> <button class="secondary" onclick="setAdmissionStatus(\''+a.id+'\',\'rejected\')">Reject</button>');
+ approvedBox.innerHTML=render(approved,a=>'<span class="tag">Approved</span>');
+ rejectedBox.innerHTML=render(rejected,a=>'<span class="muted">Rejected</span>');
 }
 async function setAdmissionStatus(id,status){
  if(!activeUser||activeProfile?.role!=="admin"){alert("Admin login आवश्यक है।");return;}
+ if(!["approved","rejected"].includes(status))return;
  const {error}=await supabaseClient.from("admission_applications").update({status}).eq("id",id);
  if(error){alert("स्थिति अपडेट नहीं हुई: "+error.message);return;}
  await loadAdminAdmissions();
