@@ -158,7 +158,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
 <p class="muted">भुगतान करने के बाद विद्यार्थी अपने Login से विवरण भेजें। Admin बैंक/UPI में वास्तविक क्रेडिट जाँचकर ही Paid करेगा।</p>
 <label>फीस का प्रकार</label><select id="payFeeType"><option value="test">Online Test Fee</option><option value="admission">Admission Fee</option><option value="course">Course Fee</option></select>
-<label>विद्यार्थी की कक्षा</label><select id="payClass" disabled><option value="10">10वीं</option><option value="11">11वीं</option><option value="12">12वीं</option></select>
+<label>विद्यार्थी की कक्षा (Registered Class)</label><select id="payClass" onchange="syncPaymentClass()"><option value="10">10वीं</option><option value="11">11वीं</option><option value="12">12वीं</option></select><small class="muted">सभी कक्षाएँ दिखेंगी; फीस रिकॉर्ड केवल विद्यार्थी की Registered Class में ही जमा होगा।</small>
 <div id="payStreamWrap"><label>कक्षा 12 का Stream (यदि लागू हो)</label><select id="payStream"><option value="">लागू नहीं</option><option value="science">Science</option><option value="arts">Arts</option></select></div>
 <label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="रसीद/निर्धारित राशि के अनुसार">
 <label>फीस माह / विवरण</label><input id="payMonth" placeholder="जैसे December 2026 / Test Fee">
@@ -241,6 +241,17 @@ function copyUpi(){
   if(navigator.clipboard && window.isSecureContext){
     navigator.clipboard.writeText(upi).then(()=>alert("UPI ID कॉपी हो गई।")).catch(()=>alert("UPI ID: "+upi));
   } else { alert("UPI ID: "+upi); }
+}
+function syncPaymentClass(){
+  const cls=Number(activeProfile?.class_level||0);
+  const sel=document.getElementById("payClass");
+  if(!sel)return;
+  if([10,11,12].includes(cls)&&Number(sel.value)!==cls){
+    alert("यह विद्यार्थी कक्षा "+cls+" में Registered है। फीस उसी कक्षा में जमा होगी।");
+    sel.value=String(cls);
+  }
+  const wrap=document.getElementById("payStreamWrap");
+  if(wrap)wrap.style.display=cls===12?"block":"none";
 }
 function openStudentPayment(){
   if(!supabaseClient||!activeUser||activeProfile?.role!=="student"){
