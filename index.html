@@ -158,6 +158,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
 <p class="muted">भुगतान करने के बाद विद्यार्थी अपने Login से विवरण भेजें। Admin बैंक/UPI में वास्तविक क्रेडिट जाँचकर ही Paid करेगा।</p>
 <label>फीस का प्रकार</label><select id="payFeeType"><option value="test">Online Test Fee</option><option value="admission">Admission Fee</option><option value="course">Course Fee</option></select>
+<div id="payStreamWrap"><label>कक्षा 12 का Stream (यदि लागू हो)</label><select id="payStream"><option value="">लागू नहीं</option><option value="science">Science</option><option value="arts">Arts</option></select></div>
 <label>फीस राशि (₹)</label><input id="payAmount" type="number" min="1" placeholder="रसीद/निर्धारित राशि के अनुसार">
 <label>फीस माह / विवरण</label><input id="payMonth" placeholder="जैसे December 2026 / Test Fee">
 <label>भुगतान का तरीका</label><select id="payMethod"><option value="upi">UPI</option><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option><option value="other">Other</option></select>
@@ -254,7 +255,8 @@ async function createPendingFee(){
   if(![10,11,12].includes(cls)){msg.textContent="आपकी कक्षा प्रोफाइल में सेव नहीं है। Admin से सही कक्षा सेव करवाएँ।";return;}
   if(!Number.isFinite(amount)||amount<=0||!month){msg.textContent="कृपया सही राशि और फीस विवरण भरें।";return;}
   if(["upi","bank_transfer"].includes(method)&&!txn){msg.textContent="UPI/Bank भुगतान के लिए Transaction ID / UTR भरें।";return;}
-  const stream=activeProfile.stream||null;
+  const stream=cls===12?(document.getElementById("payStream").value||null):null;
+  if(cls===12&&!stream){msg.textContent="कक्षा 12 के लिए Science या Arts चुनें।";return;}
   msg.textContent="भुगतान अनुरोध सेव हो रहा है…";
   const {data,error}=await supabaseClient.from("fee_records").insert({
     student_id:activeUser.id,amount,fee_month:month,status:"pending",
