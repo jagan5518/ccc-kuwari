@@ -400,22 +400,50 @@ async function secureLogout(){
 let adminTestQuestionCount=0;
 let testSourceFile=null, testSourcePages=[], testSourceExtracted=[];
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function showNativePdfPreview(file,status,preview){
+ const url=URL.createObjectURL(file);
+ const frame=document.createElement("iframe");
+ frame.title="PDF प्रश्नपत्र Preview";
+ frame.src=url;
+ frame.style.cssText="width:100%;height:70vh;min-height:420px;border:1px solid #dce5ef;border-radius:10px;background:white";
+ preview.innerHTML="";
+ const wrap=document.createElement("div");wrap.className="question";
+ const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener";link.textContent="यदि Preview न दिखे तो PDF अलग से खोलें";
+ wrap.append(frame,link);preview.appendChild(wrap);
+ status.textContent=file.name+" · Browser PDF Preview दिखाया गया है। OCR के लिए PDF.js लाइब्रेरी भी लोड होनी चाहिए।";
+}
 function previewTestSourceFile(){
  const input=document.getElementById("testSourceFile"),file=input?.files?.[0],status=document.getElementById("testSourceStatus"),preview=document.getElementById("testSourcePreview"),list=document.getElementById("testSourceQuestionList");
  testSourceFile=file||null;testSourcePages=[];testSourceExtracted=[];preview.innerHTML="";list.innerHTML="";
  if(!file){status.textContent="अभी कोई फाइल नहीं चुनी गई है।";return;}
  if(file.size>15*1024*1024){status.textContent="फाइल 15 MB से छोटी होनी चाहिए।";input.value="";return;}
- if(!["application/pdf","image/jpeg","image/png"].includes(file.type)){status.textContent="केवल PDF, JPG या PNG स्वीकार है।";input.value="";return;}
+ const isPdf=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");
+ const isImage=["image/jpeg","image/png"].includes(file.type)||/\.(jpg|jpeg|png)$/i.test(file.name);
+ if(!isPdf&&!isImage){status.textContent="केवल PDF, JPG या PNG स्वीकार है।";input.value="";return;}
  status.textContent="फाइल चुनी गई: "+file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB · Preview तैयार हो रहा है…";
- if(file.type==="application/pdf"){
-  if(!window.pdfjsLib){status.textContent="PDF Preview लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें और पेज Refresh करें।";return;}
-  const reader=new FileReader();reader.onload=async()=>{try{
+ if(isPdf){
+  if(!window.pdfjsLib){showNativePdfPreview(file,status,preview);return;}
+  const reader=new FileReader();
+  reader.onerror=()=>showNativePdfPreview(file,status,preview);
+  reader.onload=async()=>{try{
    const pdf=await pdfjsLib.getDocument({data:new Uint8Array(reader.result)}).promise;
    status.textContent=file.name+" · "+pdf.numPages+" पेज मिले।";
-   for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),vp=page.getViewport({scale:1.15}),canvas=document.createElement("canvas");canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext("2d"),viewport:vp}).promise;testSourcePages.push({canvas,page:n});const wrap=document.createElement("div");wrap.className="question";const title=document.createElement("b");title.textContent="Page "+n;wrap.append(title,canvas);canvas.style.width="100%";canvas.style.height="auto";preview.appendChild(wrap);}
-  }catch(e){status.textContent="PDF Preview नहीं खुला: "+(e.message||e);}};reader.readAsArrayBuffer(file);
+   for(let n=1;n<=pdf.numPages;n++){
+    const page=await pdf.getPage(n),vp=page.getViewport({scale:1.15}),canvas=document.createElement("canvas");
+    canvas.width=vp.width;canvas.height=vp.height;
+    await page.render({canvasContext:canvas.getContext("2d"),viewport:vp}).promise;
+    testSourcePages.push({canvas,page:n});
+    const wrap=document.createElement("div");wrap.className="question";
+    const title=document.createElement("b");title.textContent="Page "+n;
+    canvas.style.width="100%";canvas.style.height="auto";wrap.append(title,canvas);preview.appendChild(wrap);
+   }
+  }catch(e){showNativePdfPreview(file,status,preview);status.textContent=file.name+" · Browser Preview दिखाया गया। PDF.js से पेज पढ़ने में समस्या: "+(e.message||e);}
+  };
+  reader.readAsArrayBuffer(file);
  }else{
-  const img=document.createElement("img"),url=URL.createObjectURL(file);img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);testSourcePages=[{canvas,page:1}];img.style.width="100%";img.style.height="auto";preview.appendChild(img);status.textContent=file.name+" · Image Preview तैयार है।";URL.revokeObjectURL(url);};img.onerror=()=>{status.textContent="Image Preview नहीं खुला।"};img.src=url;
+  const img=document.createElement("img"),url=URL.createObjectURL(file);
+  img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);testSourcePages=[{canvas,page:1}];img.style.width="100%";img.style.height="auto";preview.appendChild(img);status.textContent=file.name+" · Image Preview तैयार है।";URL.revokeObjectURL(url);};
+  img.onerror=()=>{status.textContent="Image Preview नहीं खुला।";URL.revokeObjectURL(url);};img.src=url;
  }
 }
 function splitDetectedQuestions(text){
