@@ -477,32 +477,65 @@ function renderDetectedQuestion(text,index){
  body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
  check.addEventListener("change",updateDetectedSelectionCount);
 }
+function buildPdfPageColumns(textContent,pageHeight){
+ const left=[],right=[];
+ for(const item of textContent.items||[]){
+  if(!item.str||!item.str.trim())continue;
+  const x=item.transform?.[4]||0,y=pageHeight-(item.transform?.[5]||0);
+  (x<300?left:right).push({x,y,text:item.str.trim()});
+ }
+ function lines(items){
+  items.sort((a,b)=>Math.abs(a.y-b.y)<3?a.x-b.x:a.y-b.y);
+  const out=[];
+  for(const item of items){let line=out.find(v=>Math.abs(v.y-item.y)<3);if(!line){line={y:item.y,items:[]};out.push(line);}line.items.push(item);}
+  return out.sort((a,b)=>a.y-b.y).map(v=>v.items.sort((a,b)=>a.x-b.x).map(z=>z.text).join(" "));
+ }
+ return [lines(left),lines(right)];
+}
+function splitPdfColumnLines(lines){
+ const chunks=[];let current=null;
+ for(const line of lines){
+  const m=line.match(/^\s*(?:प्रश्न\s*)?(\d{1,2})\s*[.)।:-]?\s*(.*)$/i);
+  if(m&&Number(m[1])>=1&&Number(m[1])<=70){
+   if(current&&current.body.trim())chunks.push(current.number+". "+current.body.trim());
+   current={number:Number(m[1]),body:m[2]||""};
+  }else if(current&&line.trim()){current.body+=" "+line.trim();}
+ }
+ if(current&&current.body.trim())chunks.push(current.number+". "+current.body.trim());
+ return chunks;
+}
 async function extractTestSourceQuestions(){
  const status=document.getElementById("testSourceStatus"),list=document.getElementById("testSourceQuestionList");
  if(!testSourceFile||!testSourcePages.length){status.textContent="पहले PDF/JPG चुनें और Preview पूरा होने दें।";return;}
- if(!window.Tesseract){status.textContent="OCR लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें और Refresh करें।";return;}
- list.innerHTML='<div class="question"><b>पहचाने गए प्रश्न</b><p class="muted">PDF के दोनों कॉलम अलग-अलग पढ़े जा रहे हैं। प्रश्न मिलते ही Checkbox दिखाई देंगे।</p><div class="row"><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">☑ सभी चुनें</button><button class="secondary" type="button" onclick="selectAllDetectedQuestions(false)">□ सभी हटाएँ</button></div><p id="detectedSelectionCount" class="muted">0 प्रश्न मिले।</p></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
- testSourceExtracted=[];const seen=new Set();let worker=null;
+ list.innerHTML='<div class="question"><b>पहचाने गए प्रश्न</b><p class="muted">PDF का असली टेक्स्ट पहले पढ़ा जाएगा; जरूरत होने पर OCR इस्तेमाल होगा।</p><div class="row"><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">☑ सभी चुनें</button><button class="secondary" type="button" onclick="selectAllDetectedQuestions(false)">□ सभी हटाएँ</button></div><p id="detectedSelectionCount" class="muted">0 प्रश्न मिले।</p></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
+ testSourceExtracted=[];const found=new Map();
  try{
-  worker=await Tesseract.createWorker("hin+eng");
-  await worker.setParameters({tessedit_pageseg_mode:"6"});
-  for(const item of testSourcePages){
-   const canvases=item.canvas.width>item.canvas.height?[item.canvas]:[makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
-   for(let c=0;c<canvases.length;c++){
-    status.textContent="OCR: पेज "+item.page+" / "+testSourcePages.length+" · कॉलम "+(c+1)+" · प्रश्न खोज रहे हैं…";
-    const result=await worker.recognize(canvases[c]);
-    for(const q of splitDetectedQuestions(result.data.text||"")){
-     const n=Number(q.match(/^\d+/)?.[0]);if(!n||seen.has(n))continue;
-     seen.add(n);testSourceExtracted.push(q);renderDetectedQuestion(q,n);updateDetectedSelectionCount();
-    }
+  if(window.pdfjsLib&&(testSourceFile.type==="application/pdf"||testSourceFile.name.toLowerCase().endsWith(".pdf"))){
+   const bytes=await testSourceFile.arrayBuffer(),pdf=await pdfjsLib.getDocument({data:new Uint8Array(bytes)}).promise;
+   for(let n=1;n<=pdf.numPages;n++){
+    status.textContent="PDF टेक्स्ट पढ़ रहे हैं: पेज "+n+" / "+pdf.numPages;
+    const page=await pdf.getPage(n),content=await page.getTextContent(),vp=page.getViewport({scale:1});
+    const columns=buildPdfPageColumns(content,vp.height);
+    for(const col of columns)for(const q of splitPdfColumnLines(col)){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}
    }
   }
-  testSourceExtracted.sort((a,b)=>Number(a.match(/^\d+/)?.[0])-Number(b.match(/^\d+/)?.[0]));
-  if(!testSourceExtracted.length)status.textContent="OCR इस PDF के प्रश्न नहीं पढ़ पाया। कोई खाली नकली प्रश्न नहीं बनाए गए। कृपया साफ़ JPG/स्कैन या टेक्स्ट PDF दें।";
-  else status.textContent=testSourceExtracted.length+" प्रश्न पहचाने गए। हर प्रश्न और विकल्प जाँचें; OCR गलतियाँ कर सकता है।";
+  if(found.size<10&&window.Tesseract){
+   status.textContent="PDF टेक्स्ट अधूरा है; OCR से बाकी प्रश्न खोजे जा रहे हैं…";
+   const worker=await Tesseract.createWorker("hin+eng");
+   for(const item of testSourcePages){
+    const canvases=[makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
+    for(const canvas of canvases){const result=await worker.recognize(canvas);for(const q of splitDetectedQuestions(result.data.text||"")){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}}
+   }
+   await worker.terminate();
+  }
+  testSourceExtracted=[...found.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  const host=document.getElementById("detectedQuestionRows");
+  testSourceExtracted.forEach((q,i)=>renderDetectedQuestion(q,Number(q.match(/^\d+/)?.[0])||i+1));
+  updateDetectedSelectionCount();
+  status.textContent=testSourceExtracted.length+" प्रश्न PDF से मिले। प्रश्न और विकल्प जाँचें; OCR/Text extraction में गलती हो सकती है।";
+  if(!testSourceExtracted.length)status.textContent="PDF से टेक्स्ट नहीं मिला। यह स्कैन PDF हो सकती है; साफ़ JPG या searchable PDF इस्तेमाल करें।";
   list.scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){status.textContent="OCR पूरा नहीं हुआ: "+(e.message||e);}
- finally{if(worker)try{await worker.terminate();}catch(e){}}
+ }catch(e){status.textContent="PDF पढ़ने में समस्या: "+(e.message||e);}
 }
 function updateDetectedSelectionCount(){
  const total=document.querySelectorAll("#detectedQuestionRows [data-detected-select]").length;
