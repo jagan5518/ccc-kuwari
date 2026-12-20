@@ -447,23 +447,24 @@ function previewTestSourceFile(){
  }
 }
 function splitDetectedQuestions(text){
- const normalized=String(text||"").replace(/\r/g,"\n").replace(/[ \t]+/g," ").replace(/\n+/g," ").trim();
- if(!normalized)return [];
- const re=/(?:^|\s)((?:[1-9]|[1-6][0-9]|70))[.)।]\s*/g;
- const matches=[];let m;
- while((m=re.exec(normalized))!==null){
-  const number=Number(m[1]);
-  const start=m.index+(m[0].startsWith(" ")?1:0);
-  matches.push({number,start,end:re.lastIndex});
+ const lines=String(text||"").replace(/\r/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean);
+ const chunks=[];let current=null;
+ for(const line of lines){
+  const m=line.match(/^\s*(?:Q\s*)?(\d{1,2})\s*[.)।: -]+\s*(.*)$/i);
+  if(m&&Number(m[1])>=1&&Number(m[1])<=100){
+   if(current&&current.body.trim())chunks.push(current.number+". "+current.body.trim());
+   current={number:Number(m[1]),body:m[2]||""};
+  }else if(current){current.body+=" "+line;}
  }
- if(!matches.length)return [];
- const chunks=[];
- for(let i=0;i<matches.length;i++){
-  const current=matches[i],next=matches[i+1];
-  const part=normalized.slice(current.end,next?next.start:normalized.length).trim();
-  if(part.length>=8)chunks.push(current.number+". "+part);
- }
- return chunks;
+ if(current&&current.body.trim())chunks.push(current.number+". "+current.body.trim());
+ const unique=new Map();for(const q of chunks){const n=Number(q.match(/^\d+/)?.[0]);if(n&&!unique.has(n))unique.set(n,q);}
+ return [...unique.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+}
+function makeOcrColumnCanvas(source,left){
+ const w=source.width,h=source.height,half=Math.floor(w/2),pad=Math.max(8,Math.floor(w*.015));
+ const canvas=document.createElement("canvas");canvas.width=half+pad*2;canvas.height=h;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,h);
+ ctx.drawImage(source,left?0:half,0,half,h,pad,0,half,h);return canvas;
 }
 function renderDetectedQuestion(text,index){
  const host=document.getElementById("detectedQuestionRows");if(!host)return;
@@ -479,15 +480,29 @@ function renderDetectedQuestion(text,index){
 async function extractTestSourceQuestions(){
  const status=document.getElementById("testSourceStatus"),list=document.getElementById("testSourceQuestionList");
  if(!testSourceFile||!testSourcePages.length){status.textContent="पहले PDF/JPG चुनें और Preview पूरा होने दें।";return;}
- const totalMarks=Number(document.getElementById("testCreateMarks")?.value)||70;
- const count=Math.min(100,Math.max(1,totalMarks));
- testSourceExtracted=Array.from({length:count},(_,i)=>"प्रश्न "+(i+1)+" — यहाँ PDF देखकर प्रश्न लिखें।");
- list.innerHTML='<div class="question"><b>PDF के प्रश्न चुनें</b><p class="muted">हर प्रश्न संख्या के सामने Checkbox लगाएँ। यह आसान चयन सूची है; प्रश्न और विकल्प बाद में भरने होंगे।</p><div class="row"><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">☑ सभी चुनें</button><button class="secondary" type="button" onclick="selectAllDetectedQuestions(false)">□ सभी हटाएँ</button></div><p id="detectedSelectionCount" class="muted"></p></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
- const host=document.getElementById("detectedQuestionRows");
- testSourceExtracted.forEach((q,i)=>renderDetectedQuestion(q,i+1));
- updateDetectedSelectionCount();
- status.textContent=count+" प्रश्न संख्या की Checkbox सूची तैयार है। PDF देखकर प्रश्न चुनें।";
- list.scrollIntoView({behavior:"smooth",block:"start"});
+ if(!window.Tesseract){status.textContent="OCR लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें और Refresh करें।";return;}
+ list.innerHTML='<div class="question"><b>पहचाने गए प्रश्न</b><p class="muted">PDF के दोनों कॉलम अलग-अलग पढ़े जा रहे हैं। प्रश्न मिलते ही Checkbox दिखाई देंगे।</p><div class="row"><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">☑ सभी चुनें</button><button class="secondary" type="button" onclick="selectAllDetectedQuestions(false)">□ सभी हटाएँ</button></div><p id="detectedSelectionCount" class="muted">0 प्रश्न मिले।</p></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
+ testSourceExtracted=[];const seen=new Set();let worker=null;
+ try{
+  worker=await Tesseract.createWorker("hin+eng");
+  await worker.setParameters({tessedit_pageseg_mode:"6"});
+  for(const item of testSourcePages){
+   const canvases=item.canvas.width>item.canvas.height?[item.canvas]:[makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
+   for(let c=0;c<canvases.length;c++){
+    status.textContent="OCR: पेज "+item.page+" / "+testSourcePages.length+" · कॉलम "+(c+1)+" · प्रश्न खोज रहे हैं…";
+    const result=await worker.recognize(canvases[c]);
+    for(const q of splitDetectedQuestions(result.data.text||"")){
+     const n=Number(q.match(/^\d+/)?.[0]);if(!n||seen.has(n))continue;
+     seen.add(n);testSourceExtracted.push(q);renderDetectedQuestion(q,n);updateDetectedSelectionCount();
+    }
+   }
+  }
+  testSourceExtracted.sort((a,b)=>Number(a.match(/^\d+/)?.[0])-Number(b.match(/^\d+/)?.[0]));
+  if(!testSourceExtracted.length)status.textContent="OCR इस PDF के प्रश्न नहीं पढ़ पाया। कोई खाली नकली प्रश्न नहीं बनाए गए। कृपया साफ़ JPG/स्कैन या टेक्स्ट PDF दें।";
+  else status.textContent=testSourceExtracted.length+" प्रश्न पहचाने गए। हर प्रश्न और विकल्प जाँचें; OCR गलतियाँ कर सकता है।";
+  list.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(e){status.textContent="OCR पूरा नहीं हुआ: "+(e.message||e);}
+ finally{if(worker)try{await worker.terminate();}catch(e){}}
 }
 function updateDetectedSelectionCount(){
  const total=document.querySelectorAll("#detectedQuestionRows [data-detected-select]").length;
