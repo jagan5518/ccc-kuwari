@@ -465,11 +465,27 @@ async function extractTestSourceQuestions(){
   await worker.terminate();
   testSourceExtracted=splitDetectedQuestions(fullText);
   if(!testSourceExtracted.length){status.textContent="कोई प्रश्न स्पष्ट रूप से नहीं पहचाना गया। मूल Preview देखकर प्रश्न Manual जोड़ें।";return;}
-  status.textContent=testSourceExtracted.length+" संभावित प्रश्न मिले। OCR में गलती हो सकती है; हर प्रश्न जाँचें।";
-  list.innerHTML='<div class="row" style="justify-content:space-between"><b>पहचाने गए प्रश्न</b><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">सभी चुनें</button></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
+  status.textContent=testSourceExtracted.length+" संभावित प्रश्न मिले। नीचे Checkbox से प्रश्न चुनें।";
+  list.innerHTML='<div class="question"><b>प्रश्न चुनें</b><p class="muted">हर प्रश्न के सामने Checkbox लगाएँ। चुने हुए प्रश्न ही Test में जुड़ेंगे। OCR की गलती को टेक्स्ट में सुधार सकते हैं।</p><div class="row"><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">☑ सभी चुनें</button><button class="secondary" type="button" onclick="selectAllDetectedQuestions(false)">□ सभी हटाएँ</button></div><p id="detectedSelectionCount" class="muted"></p></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
   const host=document.getElementById("detectedQuestionRows");
-  testSourceExtracted.forEach((q,i)=>{const row=document.createElement("div");row.className="question";row.innerHTML='<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-detected-select style="width:auto;margin-top:4px"><textarea data-detected-text rows="3"></textarea></label>';row.querySelector("textarea").value=q;row.querySelector("input").checked=true;host.appendChild(row);});
+  testSourceExtracted.forEach((q,i)=>{
+   const row=document.createElement("div");row.className="question";
+   const label=document.createElement("label");label.style.cssText="display:flex;gap:12px;align-items:flex-start;margin:0";
+   const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px;margin:2px 0 0";
+   const body=document.createElement("div");body.style.flex="1";
+   const heading=document.createElement("b");heading.textContent="प्रश्न "+(i+1)+" चुनें";
+   const edit=document.createElement("textarea");edit.setAttribute("data-detected-text","");edit.rows=3;edit.style.marginTop="7px";edit.value=q;
+   body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
+   check.addEventListener("change",updateDetectedSelectionCount);
+  });
+  updateDetectedSelectionCount();
+  list.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){status.textContent="OCR पूरा नहीं हुआ: "+(e.message||e)+". आप प्रश्न Manual जोड़ सकते हैं।";}
+}
+function updateDetectedSelectionCount(){
+ const total=document.querySelectorAll("#detectedQuestionRows [data-detected-select]").length;
+ const chosen=document.querySelectorAll("#detectedQuestionRows [data-detected-select]:checked").length;
+ const el=document.getElementById("detectedSelectionCount");if(el)el.textContent=chosen+" / "+total+" प्रश्न चुने गए हैं।";
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
 function addSelectedDetectedQuestions(){
