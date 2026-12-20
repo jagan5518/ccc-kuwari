@@ -447,10 +447,22 @@ function previewTestSourceFile(){
  }
 }
 function splitDetectedQuestions(text){
- const normalized=text.replace(/\r/g,"\n").replace(/[ \t]+/g," ").replace(/\n{2,}/g,"\n").trim();
- const matches=[...normalized.matchAll(/(?:^|\n)\s*(\d{1,3})[.)।]\s*/g)];
- if(!matches.length)return normalized?[normalized]:[];
- const chunks=[];for(let i=0;i<matches.length;i++){const start=matches[i].index+(matches[i][0].startsWith("\n")?1:0),end=i+1<matches.length?matches[i+1].index:normalized.length;const part=normalized.slice(start,end).trim();if(part)chunks.push(part);}
+ const normalized=String(text||"").replace(/\r/g,"\n").replace(/[ \t]+/g," ").replace(/\n+/g," ").trim();
+ if(!normalized)return [];
+ const re=/(?:^|\s)((?:[1-9]|[1-6][0-9]|70))[.)।]\s*/g;
+ const matches=[];let m;
+ while((m=re.exec(normalized))!==null){
+  const number=Number(m[1]);
+  const start=m.index+(m[0].startsWith(" ")?1:0);
+  matches.push({number,start,end:re.lastIndex});
+ }
+ if(!matches.length)return [];
+ const chunks=[];
+ for(let i=0;i<matches.length;i++){
+  const current=matches[i],next=matches[i+1];
+  const part=normalized.slice(current.end,next?next.start:normalized.length).trim();
+  if(part.length>=8)chunks.push(current.number+". "+part);
+ }
  return chunks;
 }
 function renderDetectedQuestion(text,index){
