@@ -492,7 +492,7 @@ async function extractTestSourceQuestions(){
    for(const q of pageQuestions){testSourceExtracted.push(q);renderDetectedQuestion(q,testSourceExtracted.length);}
    updateDetectedSelectionCount();
   }
-  status.textContent=testSourceExtracted.length?testSourceExtracted.length+" संभावित प्रश्न मिले। Checkbox से चुनें और टेक्स्ट जाँचें।":"कोई प्रश्न स्पष्ट रूप से नहीं पहचाना गया। मूल Preview देखकर प्रश्न Manual जोड़ें।";
+  if(!testSourceExtracted.length){\n   const count=Math.max(1,Number(document.getElementById("testCreateMarks").value)||70);\n   testSourceExtracted=Array.from({length:count},(_,i)=>"प्रश्न संख्या "+(i+1)+" — PDF से प्रश्न का टेक्स्ट यहाँ भरें।");\n   status.textContent="OCR प्रश्नों का टेक्स्ट नहीं पढ़ पाया। आसान तरीका: PDF में दिए प्रश्न क्रमांक चुनें; फिर प्रश्न और विकल्प हाथ से भरें।";\n  }else{status.textContent=testSourceExtracted.length+" संभावित प्रश्न मिले। Checkbox से चुनें और टेक्स्ट जाँचें।";}\n  
   list.scrollIntoView({behavior:"smooth",block:"start"});
  }catch(e){status.textContent="OCR पूरा नहीं हुआ: "+(e.message||e)+". मिले हुए प्रश्न Checkbox में उपलब्ध रहेंगे।";}
  finally{if(worker)try{await worker.terminate();}catch(e){}}
