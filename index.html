@@ -488,10 +488,31 @@ function updateDetectedSelectionCount(){
  const el=document.getElementById("detectedSelectionCount");if(el)el.textContent=chosen+" / "+total+" प्रश्न चुने गए हैं।";
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
+function parseDetectedMcq(text){
+ const source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")");
+ const pattern=/\(?\s*([A-D])\s*\)\s*([\s\S]*?)(?=\(?\s*[A-D]\s*\)\s*|$)/gi;
+ const options={};let match;
+ while((match=pattern.exec(source))!==null){const key=match[1].toLowerCase(),value=match[2].replace(/\s+/g," ").trim();if(value&&!options[key])options[key]=value;}
+ const hasAll=["a","b","c","d"].every(k=>options[k]);
+ let question=source;
+ if(hasAll){const first=source.search(/\(?\s*A\s*\)\s*/i);if(first>0)question=source.slice(0,first).trim();}
+ return {question,options,hasAll};
+}
 function addSelectedDetectedQuestions(){
  const rows=[...document.querySelectorAll("#detectedQuestionRows .question")],selected=rows.filter(r=>r.querySelector("[data-detected-select]").checked);
  if(!selected.length){alert("कम से कम एक प्रश्न चुनें।");return;}
- selected.forEach(r=>{addTestQuestionRow();const target=document.querySelector("#testQuestionRows [data-question-row]:last-child [data-qtext]");if(target)target.value=r.querySelector("[data-detected-text]").value;});
+ let parsed=0,manual=0;
+ selected.forEach(r=>{
+  const raw=r.querySelector("[data-detected-text]").value.trim(),mcq=parseDetectedMcq(raw);
+  addTestQuestionRow();
+  const target=document.querySelector("#testQuestionRows [data-question-row]:last-child");
+  if(!target)return;
+  target.querySelector("[data-qtext]").value=mcq.question||raw;
+  if(mcq.hasAll){for(const key of ["a","b","c","d"])target.querySelector('[data-opt="'+key+'"]').value=mcq.options[key];parsed++;}
+  else manual++;
+ });
+ const msg=document.getElementById("testCreateMessage");
+ if(msg)msg.textContent="चुने हुए "+selected.length+" प्रश्न जोड़े गए। "+parsed+" प्रश्नों के चार विकल्प OCR से भरे; "+manual+" प्रश्नों के विकल्प हाथ से जाँचकर भरें। हर प्रश्न का सही उत्तर Admin को चुनना होगा।";
  document.getElementById("testQuestionRows").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function syncTestStream(){
