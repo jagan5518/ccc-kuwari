@@ -475,7 +475,9 @@ function addTestQuestionRow(){
 }
 async function saveAdminTest(){
  const msg=document.getElementById("testCreateMessage");
+ const saveBtn=document.querySelector('#adminPanel button[onclick="saveAdminTest()"]');
  if(!supabaseClient||!activeUser||activeProfile?.role!=="admin"){msg.textContent="Admin login आवश्यक है।";return;}
+ if(saveBtn?.disabled)return;
  const cls=Number(document.getElementById("testCreateClass").value);
  const stream=cls===12?document.getElementById("testCreateStream").value:null;
  const subject=document.getElementById("testCreateSubject").value.trim();
@@ -484,48 +486,58 @@ async function saveAdminTest(){
  const rows=[...document.querySelectorAll("#testQuestionRows [data-question-row]")];
  if(!subject||!title||!Number.isInteger(total)||total<1||!rows.length){msg.textContent="Test का नाम, विषय, कुल अंक और कम से कम एक प्रश्न भरें।";return;}
  const questions=[];
- for(const row of rows){
-  const question_text=row.querySelector("[data-qtext]").value.trim();
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],question_text=row.querySelector("[data-qtext]").value.trim();
   const options={a:row.querySelector('[data-opt="a"]').value.trim(),b:row.querySelector('[data-opt="b"]').value.trim(),c:row.querySelector('[data-opt="c"]').value.trim(),d:row.querySelector('[data-opt="d"]').value.trim()};
-  const correct_option=row.querySelector("[data-correct]").value;
-  const marks=Number(row.querySelector("[data-qmarks]").value);
-  const file=row.querySelector("[data-qfile]").files[0]||null;
-  if((!question_text&&!file)||Object.values(options).some(v=>!v)||!Number.isInteger(marks)||marks<1){msg.textContent="हर प्रश्न के लिए टेक्स्ट या PDF/फोटो, चारों विकल्प और सही अंक भरें।";return;}
-  if(file&&file.size>15*1024*1024){msg.textContent="PDF/फोटो 15 MB से छोटी होनी चाहिए।";return;}
-  if(file&&!["application/pdf","image/jpeg","image/png"].includes(file.type)){msg.textContent="केवल PDF, JPG या PNG फाइल स्वीकार है।";return;}
-  questions.push({question_text:question_text||"संलग्न प्रश्नपत्र देखें",options,correct_option,marks,sort_order:questions.length+1,file});
+  const correct_option=row.querySelector("[data-correct]").value,marks=Number(row.querySelector("[data-qmarks]").value),file=row.querySelector("[data-qfile]").files[0]||null;
+  if((!question_text&&!file)||Object.values(options).some(v=>!v)||!Number.isInteger(marks)||marks<1){msg.textContent="प्रश्न "+(i+1)+": प्रश्न टेक्स्ट/फाइल, चारों विकल्प और सही अंक भरें।";return;}
+  if(file&&file.size>15*1024*1024){msg.textContent="प्रश्न "+(i+1)+": फाइल 15 MB से छोटी होनी चाहिए।";return;}
+  if(file&&!["application/pdf","image/jpeg","image/png"].includes(file.type)){msg.textContent="प्रश्न "+(i+1)+": केवल PDF, JPG या PNG स्वीकार है।";return;}
+  questions.push({question_text:question_text||"संलग्न प्रश्नपत्र देखें",options,correct_option,marks,sort_order:i+1,file});
  }
  const sum=questions.reduce((a,q)=>a+q.marks,0);
- if(sum!==total){msg.textContent=`प्रश्नों के कुल अंक ${sum} हैं, जबकि Test के कुल अंक ${total} हैं। दोनों बराबर करें।`;return;}
- msg.textContent="Test और प्रश्न सेव हो रहे हैं…";
- const {data:test,error:testError}=await supabaseClient.from("tests").insert({title,class_level:cls,stream,subject,total_marks:total,is_active:false,created_by:activeUser.id}).select("id").single();
- if(testError){msg.textContent="Test सेव नहीं हुआ: "+testError.message;return;}
- const questionRows=[];
- for(const q of questions){
-  let file_path=null,file_type=null;
-  if(q.file){
-   const safeName=q.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-   file_path=test.id+"/"+crypto.randomUUID()+"-"+safeName;
-   file_type=q.file.type;
-   const {error:upError}=await supabaseClient.storage.from("ccc-test-questions").upload(file_path,q.file,{contentType:file_type,upsert:false});
-   if(upError){msg.textContent="प्रश्नपत्र फाइल अपलोड नहीं हुई: "+upError.message+" · Test inactive रहेगा।";return;}
+ if(sum!==total){msg.textContent="प्रश्नों के कुल अंक "+sum+" हैं, जबकि Test के कुल अंक "+total+" हैं। दोनों बराबर करें।";return;}
+ if(saveBtn){saveBtn.disabled=true;saveBtn.textContent="सेव हो रहा है…";}
+ let testId=null;const uploadedPaths=[];
+ try{
+  msg.textContent="Test बनाया जा रहा है…";
+  const {data:test,error:testError}=await supabaseClient.from("tests").insert({title,class_level:cls,stream,subject,total_marks:total,is_active:false,created_by:activeUser.id}).select("id").single();
+  if(testError)throw testError;testId=test.id;
+  const questionRows=[];
+  for(const q of questions){
+   let file_path=null,file_type=null;
+   if(q.file){
+    const safeName=q.file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    file_path=testId+"/"+crypto.randomUUID()+"-"+safeName;file_type=q.file.type;
+    msg.textContent="प्रश्न "+q.sort_order+" की फाइल अपलोड हो रही है…";
+    const {error:upError}=await supabaseClient.storage.from("ccc-test-questions").upload(file_path,q.file,{contentType:file_type,upsert:false});
+    if(upError)throw new Error("प्रश्न "+q.sort_order+" की फाइल अपलोड नहीं हुई: "+upError.message);
+    uploadedPaths.push(file_path);
+   }
+   const {file,...qData}=q;questionRows.push({...qData,test_id:testId,file_path,file_type});
   }
-  const {file,...qData}=q;
-  questionRows.push({...qData,test_id:test.id,file_path,file_type});
+  msg.textContent="प्रश्न सेव हो रहे हैं…";
+  const {error:qError}=await supabaseClient.from("test_questions").insert(questionRows);
+  if(qError)throw new Error("प्रश्न सेव नहीं हुए: "+qError.message);
+  const {error:activateError}=await supabaseClient.from("tests").update({is_active:true}).eq("id",testId);
+  if(activateError)throw new Error("प्रश्न सेव हुए, लेकिन Test Active नहीं हुआ: "+activateError.message);
+  document.getElementById("testCreateSubject").value="";
+  document.getElementById("testCreateTitle").value="";
+  document.getElementById("testQuestionRows").innerHTML="";
+  document.getElementById("testSourceFile").value="";
+  document.getElementById("testSourcePreview").innerHTML="";
+  document.getElementById("testSourceQuestionList").innerHTML="";
+  document.getElementById("testSourceStatus").textContent="अभी कोई फाइल नहीं चुनी गई है।";
+  testSourceFile=null;testSourcePages=[];testSourceExtracted=[];adminTestQuestionCount=0;
+  msg.textContent="Test सफलतापूर्वक बन गया और Active है। विद्यार्थी इसे फीस Verify होने पर ही खोल पाएँगे।";
+  await loadAdminTests();
+ }catch(e){
+  if(uploadedPaths.length)await supabaseClient.storage.from("ccc-test-questions").remove(uploadedPaths).catch(()=>{});
+  if(testId)await supabaseClient.from("tests").delete().eq("id",testId).catch(()=>{});
+  msg.textContent="Test सेव नहीं हुआ: "+(e?.message||String(e))+"। फॉर्म जाँचकर दोबारा कोशिश करें।";
+ }finally{
+  if(saveBtn){saveBtn.disabled=false;saveBtn.textContent="Save Test & Questions";}
  }
- const {error:qError}=await supabaseClient.from("test_questions").insert(questionRows);
- if(qError){
-  msg.textContent="Test बना, लेकिन प्रश्न सेव नहीं हुए: "+qError.message+" · Test अभी inactive है।";
-  return;
- }
- const {error:activateError}=await supabaseClient.from("tests").update({is_active:true}).eq("id",test.id);
- if(activateError){msg.textContent="प्रश्न सेव हुए, लेकिन Test Active नहीं हुआ: "+activateError.message;return;}
- document.getElementById("testCreateSubject").value="";
- document.getElementById("testCreateTitle").value="";
- document.getElementById("testQuestionRows").innerHTML="";
- adminTestQuestionCount=0;
- msg.textContent="Test सफलतापूर्वक बन गया और Active है। विद्यार्थी इसे फीस Verify होने पर ही खोल पाएँगे।";
- await loadAdminTests();
 }
 async function loadAdminTests(){
  const box=document.getElementById("adminTestsList");if(!box)return;
