@@ -5,6 +5,8 @@
 <meta name="theme-color" content="#123b68">
 <title>Creative Coaching Classes</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="supabase-config.js"></script>
 <link rel="manifest" href="manifest.json">
 <style>
@@ -79,7 +81,18 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
  <div><label for="testCreateTitle">Test का नाम</label><input id="testCreateTitle" placeholder="जैसे Physics Chapter 1 Test"></div>
  <div><label for="testCreateMarks">कुल अंक</label><input id="testCreateMarks" type="number" min="1" value="70"></div>
 </div>
-<div class="row" style="margin-top:14px;justify-content:space-between"><b>प्रश्न जोड़ें</b><button class="secondary" type="button" onclick="addTestQuestionRow()">+ प्रश्न जोड़ें</button></div>
+<div class="card" style="margin-top:16px;background:#f8fbff">
+ <h3>PDF / JPG प्रश्नपत्र अपलोड और Preview</h3>
+ <p class="muted">पूरी PDF या JPG/PNG अपलोड करें। पहले Preview देखें, फिर OCR से प्रश्न पहचानें और चुने हुए प्रश्न नीचे Test में जोड़ें।</p>
+ <label for="testSourceFile">प्रश्नपत्र चुनें</label>
+ <input id="testSourceFile" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onchange="previewTestSourceFile()">
+ <small class="muted">PDF, JPG या PNG · अधिकतम 15 MB</small>
+ <div id="testSourceStatus" class="muted" style="margin-top:8px">अभी कोई फाइल नहीं चुनी गई है।</div>
+ <div id="testSourcePreview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px"></div>
+ <button class="secondary" type="button" style="margin-top:12px" onclick="extractTestSourceQuestions()">Preview से प्रश्न पहचानें (OCR)</button>
+ <div id="testSourceQuestionList" style="margin-top:12px"></div>
+</div>
+<div class="row" style="margin-top:14px;justify-content:space-between"><b>चुने हुए / Manual प्रश्न</b><button class="secondary" type="button" onclick="addTestQuestionRow()">+ प्रश्न जोड़ें</button></div>
 <div id="testQuestionRows"></div>
 <button class="primary" style="margin-top:14px" onclick="saveAdminTest()">Save Test & Questions</button>
 <div id="testCreateMessage" class="muted" style="margin-top:10px"></div>
@@ -385,6 +398,58 @@ async function secureLogout(){
 }
 
 let adminTestQuestionCount=0;
+let testSourceFile=null, testSourcePages=[], testSourceExtracted=[];
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function previewTestSourceFile(){
+ const input=document.getElementById("testSourceFile"),file=input?.files?.[0],status=document.getElementById("testSourceStatus"),preview=document.getElementById("testSourcePreview"),list=document.getElementById("testSourceQuestionList");
+ testSourceFile=file||null;testSourcePages=[];testSourceExtracted=[];preview.innerHTML="";list.innerHTML="";
+ if(!file){status.textContent="अभी कोई फाइल नहीं चुनी गई है।";return;}
+ if(file.size>15*1024*1024){status.textContent="फाइल 15 MB से छोटी होनी चाहिए।";input.value="";return;}
+ if(!["application/pdf","image/jpeg","image/png"].includes(file.type)){status.textContent="केवल PDF, JPG या PNG स्वीकार है।";input.value="";return;}
+ status.textContent="फाइल चुनी गई: "+file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB · Preview तैयार हो रहा है…";
+ if(file.type==="application/pdf"){
+  if(!window.pdfjsLib){status.textContent="PDF Preview लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें और पेज Refresh करें।";return;}
+  const reader=new FileReader();reader.onload=async()=>{try{
+   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(reader.result)}).promise;
+   status.textContent=file.name+" · "+pdf.numPages+" पेज मिले।";
+   for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),vp=page.getViewport({scale:1.15}),canvas=document.createElement("canvas");canvas.width=vp.width;canvas.height=vp.height;await page.render({canvasContext:canvas.getContext("2d"),viewport:vp}).promise;testSourcePages.push({canvas,page:n});const wrap=document.createElement("div");wrap.className="question";const title=document.createElement("b");title.textContent="Page "+n;wrap.append(title,canvas);canvas.style.width="100%";canvas.style.height="auto";preview.appendChild(wrap);}
+  }catch(e){status.textContent="PDF Preview नहीं खुला: "+(e.message||e);}};reader.readAsArrayBuffer(file);
+ }else{
+  const img=document.createElement("img"),url=URL.createObjectURL(file);img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);testSourcePages=[{canvas,page:1}];img.style.width="100%";img.style.height="auto";preview.appendChild(img);status.textContent=file.name+" · Image Preview तैयार है।";URL.revokeObjectURL(url);};img.onerror=()=>{status.textContent="Image Preview नहीं खुला।"};img.src=url;
+ }
+}
+function splitDetectedQuestions(text){
+ const normalized=text.replace(/\r/g,"\n").replace(/[ \t]+/g," ").replace(/\n{2,}/g,"\n").trim();
+ const matches=[...normalized.matchAll(/(?:^|\n)\s*(\d{1,3})[.)।]\s*/g)];
+ if(!matches.length)return normalized?[normalized]:[];
+ const chunks=[];for(let i=0;i<matches.length;i++){const start=matches[i].index+(matches[i][0].startsWith("\n")?1:0),end=i+1<matches.length?matches[i+1].index:normalized.length;const part=normalized.slice(start,end).trim();if(part)chunks.push(part);}
+ return chunks;
+}
+async function extractTestSourceQuestions(){
+ const status=document.getElementById("testSourceStatus"),list=document.getElementById("testSourceQuestionList");
+ if(!testSourceFile||!testSourcePages.length){status.textContent="पहले PDF/JPG चुनें और Preview पूरा होने दें।";return;}
+ if(!window.Tesseract){status.textContent="OCR लाइब्रेरी लोड नहीं हुई। इंटरनेट कनेक्शन जाँचें और Refresh करें।";return;}
+ list.innerHTML="";testSourceExtracted=[];status.textContent="OCR चल रहा है। हिंदी और English प्रश्न पहचानने की कोशिश हो रही है…";
+ try{
+  const worker=await Tesseract.createWorker("hin+eng");
+  let fullText="";
+  for(const item of testSourcePages){status.textContent="OCR: पेज "+item.page+" / "+testSourcePages.length;const result=await worker.recognize(item.canvas);fullText+="\n"+(result.data.text||"");}
+  await worker.terminate();
+  testSourceExtracted=splitDetectedQuestions(fullText);
+  if(!testSourceExtracted.length){status.textContent="कोई प्रश्न स्पष्ट रूप से नहीं पहचाना गया। मूल Preview देखकर प्रश्न Manual जोड़ें।";return;}
+  status.textContent=testSourceExtracted.length+" संभावित प्रश्न मिले। OCR में गलती हो सकती है; हर प्रश्न जाँचें।";
+  list.innerHTML='<div class="row" style="justify-content:space-between"><b>पहचाने गए प्रश्न</b><button class="secondary" type="button" onclick="selectAllDetectedQuestions(true)">सभी चुनें</button></div><div id="detectedQuestionRows"></div><button class="primary" type="button" style="margin-top:10px" onclick="addSelectedDetectedQuestions()">चुने हुए प्रश्न Test में जोड़ें</button>';
+  const host=document.getElementById("detectedQuestionRows");
+  testSourceExtracted.forEach((q,i)=>{const row=document.createElement("div");row.className="question";row.innerHTML='<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-detected-select style="width:auto;margin-top:4px"><textarea data-detected-text rows="3"></textarea></label>';row.querySelector("textarea").value=q;row.querySelector("input").checked=true;host.appendChild(row);});
+ }catch(e){status.textContent="OCR पूरा नहीं हुआ: "+(e.message||e)+". आप प्रश्न Manual जोड़ सकते हैं।";}
+}
+function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
+function addSelectedDetectedQuestions(){
+ const rows=[...document.querySelectorAll("#detectedQuestionRows .question")],selected=rows.filter(r=>r.querySelector("[data-detected-select]").checked);
+ if(!selected.length){alert("कम से कम एक प्रश्न चुनें।");return;}
+ selected.forEach(r=>{addTestQuestionRow();const target=document.querySelector("#testQuestionRows [data-question-row]:last-child [data-qtext]");if(target)target.value=r.querySelector("[data-detected-text]").value;});
+ document.getElementById("testQuestionRows").scrollIntoView({behavior:"smooth",block:"start"});
+}
 function syncTestStream(){
  const cls=document.getElementById("testCreateClass").value;
  document.getElementById("testCreateStreamWrap").classList.toggle("hidden",cls!=="12");
