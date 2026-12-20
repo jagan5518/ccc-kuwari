@@ -532,8 +532,8 @@ async function loadStudentDashboard(){
       supabaseClient.from("test_attempts").select("id,score,created_at").eq("student_id",activeUser.id)
     ]);
     if(fees.error)throw fees.error;if(attempts.error)throw attempts.error;
-    const paid=(fees.data||[]).filter(x=>x.status==="paid");
-    feeEl.textContent=paid.length?"Paid":"Pending";
+    const latestFee=(fees.data||[])[0];
+    feeEl.textContent=latestFee?(latestFee.status==="paid"?"Paid":latestFee.status==="rejected"?"Rejected":"Pending"):"No Fee";
     testsEl.textContent=String((attempts.data||[]).length);
     info.textContent=fees.data?.length?fees.data.map(x=>`${x.fee_type||"फीस"}: ₹${Number(x.amount).toLocaleString("en-IN")} · ${x.status} · ${x.fee_month||""}`).join(" | "):"अभी कोई फीस रिकॉर्ड उपलब्ध नहीं है।";
   }catch(e){feeEl.textContent="जाँच नहीं हुई";info.textContent="डैशबोर्ड डेटा लोड नहीं हुआ: "+e.message;}
