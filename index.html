@@ -566,15 +566,22 @@ function updateDetectedSelectionCount(){
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
 function parseDetectedMcq(text){
- let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+ let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
+ // Answer key is separated first so it never remains inside the question or option D.
  const answerMatch=source.match(/(?:Ans(?:wer)?\s*[:：-]\s*|उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
- const correct=answerMatch?answerMatch[1].toLowerCase():null;
+ const correct=answerMatch?answerMatch[1].toLowerCase():"";
  if(answerMatch)source=source.slice(0,answerMatch.index).trim();
- const marker=/\(\s*([A-D])\s*\)/gi,all=[];let m;
+ // Accept common printed/OCR forms: (A), A), A., A: and full-width brackets.
+ const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s\n])([A-D])\s*[).:：])/gi;
+ const all=[];let m;
  while((m=marker.exec(source))!==null){
-  const before=source.slice(Math.max(0,m.index-12),m.index);
+  const letter=(m[1]||m[2]||"").toLowerCase();
+  const start=m.index+(m[1]?0:m[0].search(/[A-D]/i));
+  const end=marker.lastIndex;
+  const before=source.slice(Math.max(0,start-14),start);
+  // Ignore exam-year fragments such as (2019 A) and isolated year references.
   if(/\d{4}\s*$/.test(before))continue;
-  all.push({letter:m[1].toLowerCase(),start:m.index,end:marker.lastIndex});
+  all.push({letter,start,end});
  }
  let chosen=[];
  for(let i=0;i<all.length;i++){
@@ -593,9 +600,11 @@ function parseDetectedMcq(text){
   question=source.slice(0,chosen[0].start).trim();
   for(let i=0;i<chosen.length;i++){
    const end=chosen[i+1]?.start??source.length;
-   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim().replace(/^[\s\-–—]+|[\s\-–—]+$/g,"");
+   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim().replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"");
   }
  }
+ question=question.replace(/\s+/g," ").trim();
+ for(const k of ["a","b","c","d"])options[k]=(options[k]||"").replace(/\s+/g," ").trim();
  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
 }
 function addDetectedRowsToTest(rows){
