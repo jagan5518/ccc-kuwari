@@ -478,14 +478,18 @@ function renderDetectedQuestion(text,index){
   toggle.addEventListener("click",()=>{const group=[...host.querySelectorAll('[data-question-group="'+section+'"]')];const select=group.some(r=>!r.querySelector("[data-detected-select]").checked);group.forEach(r=>r.querySelector("[data-detected-select]").checked=select);toggle.textContent=select?"इस सेक्शन के सभी हटाएँ":"इस सेक्शन के सभी चुनें";updateDetectedSelectionCount();});
   top.append(title,toggle);header.append(top);host.appendChild(header);
  }
+ const parsed=parseDetectedMcq(text);
  const row=document.createElement("div");row.className="question";row.dataset.questionGroup=String(section);
- const label=document.createElement("label");label.style.cssText="display:flex;gap:12px;align-items:flex-start;margin:0";
- const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px;margin:2px 0 0";
- const body=document.createElement("div");body.style.cssText="flex:1 1 0%;min-width:0;width:100%;max-width:100%;";
- const heading=document.createElement("b");heading.textContent="प्रश्न "+number+" चुनें";
- const edit=document.createElement("textarea");edit.setAttribute("data-detected-text","");edit.rows=4;edit.style.cssText="display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere;";edit.value=text;
- body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
- check.addEventListener("change",updateDetectedSelectionCount);
+ const top=document.createElement("div");top.style.cssText="display:flex;gap:12px;align-items:center";
+ const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px";
+ const title=document.createElement("b");title.textContent="प्रश्न "+number+" चुनें";top.append(check,title);row.append(top);
+ const q=document.createElement("textarea");q.setAttribute("data-detected-question","");q.rows=3;q.style.cssText="box-sizing:border-box;width:100%;max-width:100%;margin-top:8px";q.value=parsed.question||text;row.append(q);
+ const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px";
+ for(const key of ["a","b","c","d"]){const input=document.createElement("input");input.type="text";input.placeholder="विकल्प "+key.toUpperCase();input.setAttribute("data-detected-option",key);input.style.cssText="box-sizing:border-box;width:100%;min-width:0";input.value=parsed.options[key]||"";grid.append(input);}
+ row.append(grid);
+ const answer=document.createElement("select");answer.setAttribute("data-detected-answer","");answer.style.cssText="margin-top:8px;width:100%";answer.innerHTML='<option value="">सही उत्तर चुनें</option><option value="a">A</option><option value="b">B</option><option value="c">C</option><option value="d">D</option>';answer.value=parsed.correct||"";row.append(answer);
+ const raw=document.createElement("details");raw.style.marginTop="8px";raw.innerHTML="<summary>PDF से मिला मूल टेक्स्ट देखें</summary>";const rawText=document.createElement("p");rawText.className="muted";rawText.textContent=text;raw.append(rawText);row.append(raw);
+ host.appendChild(row);check.addEventListener("change",updateDetectedSelectionCount);
 }
 function buildPdfPageColumns(textContent,pageHeight,pageWidth){
  const left=[],right=[],mid=pageWidth/2;
@@ -595,21 +599,16 @@ function parseDetectedMcq(text){
  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
 }
 function addSelectedDetectedQuestions(){
- const rows=[...document.querySelectorAll("#detectedQuestionRows .question")],selected=rows.filter(r=>r.querySelector("[data-detected-select]").checked);
+ const rows=[...document.querySelectorAll("#detectedQuestionRows [data-question-group]")],selected=rows.filter(r=>r.querySelector("[data-detected-select]").checked);
  if(!selected.length){alert("कम से कम एक प्रश्न चुनें।");return;}
- let parsed=0,manual=0,answers=0;
  selected.forEach(r=>{
-  const raw=r.querySelector("[data-detected-text]").value.trim(),mcq=parseDetectedMcq(raw);
-  addTestQuestionRow();
-  const target=document.querySelector("#testQuestionRows [data-question-row]:last-child");
-  if(!target)return;
-  target.querySelector("[data-qtext]").value=mcq.question||raw;
-  for(const key of ["a","b","c","d"]){if(mcq.options[key])target.querySelector('[data-opt="'+key+'"]').value=mcq.options[key];}
-  if(mcq.correct){target.querySelector("[data-correct]").value=mcq.correct;answers++;}
-  if(mcq.hasAll)parsed++;else manual++;
+  addTestQuestionRow();const target=document.querySelector("#testQuestionRows [data-question-row]:last-child");
+  target.querySelector("[data-qtext]").value=r.querySelector("[data-detected-question]").value.trim();
+  for(const key of ["a","b","c","d"])target.querySelector('[data-opt="'+key+'"]').value=r.querySelector('[data-detected-option="'+key+'"]').value.trim();
+  const answer=r.querySelector("[data-detected-answer]").value;if(answer)target.querySelector("[data-correct]").value=answer;
  });
  const msg=document.getElementById("testCreateMessage");
- if(msg)msg.textContent="चुने हुए "+selected.length+" प्रश्न जोड़े गए। "+parsed+" प्रश्नों के चारों विकल्प मिले; "+manual+" में विकल्प अधूरे हैं। "+answers+" सही उत्तर मिले। हर प्रश्न जाँचें और सही उत्तर की पुष्टि करें।";
+ if(msg)msg.textContent=selected.length+" प्रश्न Test में जोड़े गए। अब प्रश्न, चारों विकल्प और सही उत्तर जाँचें। जिन विकल्पों का बॉक्स खाली है, उन्हें PDF देखकर भरें।";
  document.getElementById("testQuestionRows").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function syncTestStream(){
