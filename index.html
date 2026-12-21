@@ -566,39 +566,43 @@ function updateDetectedSelectionCount(){
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
 function parseDetectedMcq(text){
- let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").trim();
- const answerMatch=source.match(/(?:Ans(?:wer)?\s*[:：-]\s*|उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
- const correct=answerMatch?answerMatch[1].toLowerCase():"";
- if(answerMatch)source=source.slice(0,answerMatch.index).trim();
- // Find option labels in common print/OCR forms and ignore year citations like (2019 A).
- const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s\n])([A-D])\s*[).:：])/gi;
- const all=[];let m;
+ let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g," ").trim();
+ // Answer-key text is not an option; remove it before looking for A-D boundaries.
+ source=source.replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").trim();
+ const correctMatch=String(text||"").match(/(?:Ans(?:wer)?\s*[:：-]\s*|(?:सही\s*)?उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
+ const correct=correctMatch?correctMatch[1].toLowerCase():"";
+ // Recognize labels in (A), A), A. and A: forms; skip year citations.
+ const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s])([A-D])\s*[).:：])/gi;
+ const marks=[];let m;
  while((m=marker.exec(source))!==null){
   const letter=(m[1]||m[2]||"").toLowerCase();
-  const start=m.index+(m[1]?0:m[0].search(/[A-D]/i));
-  const before=source.slice(Math.max(0,start-22),start);
+  const start=m.index+(m[1]?m[0].indexOf(m[1]):m[0].search(/[A-D]/i));
+  const before=source.slice(Math.max(0,start-26),start);
   if(/\d{4}[\s,]*$/.test(before))continue;
-  all.push({letter,start,end:marker.lastIndex});
+  marks.push({letter,start,end:marker.lastIndex});
  }
- // Use ordered labels beginning with A. Even if OCR misses B or D,
- // split the detected labels and leave only the missing option fields blank.
- let chosen=[];
- for(let i=0;i<all.length;i++){
-  if(all[i].letter!=="a")continue;
-  const seq=[all[i]];let cursor=i+1,lastRank=0;
-  for(let j=i+1;j<all.length;j++){
-   const rank=["a","b","c","d"].indexOf(all[j].letter);
-   if(rank>lastRank){seq.push(all[j]);lastRank=rank;cursor=j+1;if(rank===3)break;}
+ // Keep the first forward A-B-C-D sequence. Do not let later answer-key
+ // references or repeated letters pull text from one option into another.
+ let best=[];
+ for(let i=0;i<marks.length;i++){
+  if(marks[i].letter!=="a")continue;
+  const seq=[marks[i]];let rank=0;
+  for(let j=i+1;j<marks.length;j++){
+   const next=["a","b","c","d"].indexOf(marks[j].letter);
+   if(next>rank){seq.push(marks[j]);rank=next;if(rank===3)break;}
   }
-  if(seq.length>chosen.length)chosen=seq;
-  if(chosen.length===4)break;
+  if(seq.length>best.length)best=seq;
+  if(best.length===4)break;
  }
  const options={a:"",b:"",c:"",d:""};
- if(chosen.length>=2){
-  const question=source.slice(0,chosen[0].start).trim();
-  for(let i=0;i<chosen.length;i++){
-   const end=chosen[i+1]?.start??source.length;
-   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim().replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"");
+ if(best.length>=2){
+  const question=source.slice(0,best[0].start).trim();
+  for(let i=0;i<best.length;i++){
+   const key=best[i].letter,next=best[i+1]?.start??source.length;
+   options[key]=source.slice(best[i].end,next)
+    .replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"")
+    .replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"")
+    .replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
   }
   return {question:question.replace(/\s+/g," ").trim(),options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
  }
