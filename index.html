@@ -92,7 +92,7 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
  <button class="secondary" type="button" style="margin-top:12px" onclick="extractTestSourceQuestions()">Preview से प्रश्न पहचानें (OCR)</button>
  <div id="testSourceQuestionList" style="margin-top:12px"></div>
 </div>
-<div class="row" style="margin-top:14px;justify-content:space-between"><b>चुने हुए / Manual प्रश्न</b><button class="secondary" type="button" onclick="addTestQuestionRow()">+ प्रश्न जोड़ें</button></div>
+<div class="row" style="margin-top:14px;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>प्रश्न तैयार करें (सुझाया गया तरीका)</b><button class="secondary" type="button" onclick="addTenTestQuestionRows()">+ 10 प्रश्न एक साथ जोड़ें</button></div><p class="muted">PDF ऊपर संदर्भ के लिए खुली रहेगी। नीचे प्रत्येक प्रश्न, A–D विकल्प और सही उत्तर अलग-अलग भरें। OCR केवल सहायक है; गलत OCR टेक्स्ट को सीधे टेस्ट में न जोड़ें।</p>
 <div id="testQuestionRows"></div>
 <button class="primary" style="margin-top:14px" onclick="saveAdminTest()">Save Test & Questions</button>
 <div id="testCreateMessage" class="muted" style="margin-top:10px"></div>
@@ -626,6 +626,15 @@ function addSelectedDetectedQuestions(){
 function syncTestStream(){
  const cls=document.getElementById("testCreateClass").value;
  document.getElementById("testCreateStreamWrap").classList.toggle("hidden",cls!=="12");
+}
+function addTenTestQuestionRows(){
+ const host=document.getElementById("testQuestionRows");
+ const before=host.querySelectorAll("[data-question-row]").length;
+ for(let i=0;i<10;i++)addTestQuestionRow();
+ const rows=[...host.querySelectorAll("[data-question-row]")].slice(before);
+ const msg=document.getElementById("testCreateMessage");
+ if(msg)msg.textContent="10 खाली प्रश्न जोड़ दिए गए हैं। PDF देखकर प्रश्न, A–D विकल्प और सही उत्तर भरें।";
+ rows[0]?.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function addTestQuestionRow(){
  const host=document.getElementById("testQuestionRows");
