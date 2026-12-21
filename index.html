@@ -591,41 +591,28 @@ function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQ
 function parseDetectedMcq(text){
  const original=String(text||"");
  let source=original.replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g," ").trim();
- // Remove only explicit answer-key tails; preserve year references and formulas.
  source=source.replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").trim();
  const correctMatch=original.match(/(?:Ans(?:wer)?\s*[:：-]\s*|(?:सही\s*)?उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
  const correct=correctMatch?correctMatch[1].toLowerCase():"";
- // Accept conventional option labels only when the letter is a standalone
- // label. A letter inside a year, formula, or ordinary word is not a marker.
  const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s])([A-D])\s*[).:：])/gi;
  const marks=[];let m;
  while((m=marker.exec(source))!==null){
-  const letter=(m[1]||m[2]||"").toLowerCase();
-  const start=m[1]?m.index:m.index+m[0].search(/[A-D]/i);
-  if(marks.length&&marks[marks.length-1].letter===letter&&start-marks[marks.length-1].start<3)continue;
+  const letter=(m[1]||m[2]||"").toLowerCase(),start=m[1]?m.index:m.index+m[0].search(/[A-D]/i);
+  // Ignore repeated OCR detections of the same label in the same position.
+  if(marks.some(v=>v.letter===letter&&Math.abs(v.start-start)<3))continue;
   marks.push({letter,start,end:marker.lastIndex});
  }
- // Prefer a contiguous A-B-C-D run; never jump over a missing label,
- // which would otherwise move unrelated text into the wrong option.
- let best=[];
- for(let i=0;i<marks.length;i++){
-  if(marks[i].letter!=="a")continue;
-  const seq=[marks[i]];let expected=1;
-  for(let j=i+1;j<marks.length&&expected<4;j++){
-   if(marks[j].letter===["a","b","c","d"][expected]){seq.push(marks[j]);expected++;}
-   else if(marks[j].letter==="a")break;
-  }
-  if(seq.length>best.length)best=seq;
-  if(best.length===4)break;
- }
  const options={a:"",b:"",c:"",d:""};
- if(best.length>=2){
-  const question=source.slice(0,best[0].start).trim();
-  for(let i=0;i<best.length;i++){
-   const key=best[i].letter,next=best[i+1]?.start??source.length;
-   options[key]=source.slice(best[i].end,next).replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
+ // Keep non-consecutive labels (e.g. A and C) in their actual slots.
+ // Missing B/D remain blank rather than shifting C into B.
+ const usable=marks.filter((v,i)=>!marks.slice(0,i).some(p=>p.letter===v.letter));
+ if(usable.length){
+  const question=source.slice(0,usable[0].start).trim();
+  for(let i=0;i<usable.length;i++){
+   const key=usable[i].letter,next=usable[i+1]?.start??source.length;
+   options[key]=source.slice(usable[i].end,next).replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
   }
-  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct,detectedCount:best.length};
+  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct,detectedCount:usable.length};
  }
  return {question:source,options,hasAll:false,correct,detectedCount:0};
 }
