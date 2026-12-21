@@ -477,18 +477,26 @@ function renderDetectedQuestion(text,index){
  body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
  check.addEventListener("change",updateDetectedSelectionCount);
 }
-function buildPdfPageColumns(textContent,pageHeight){
- const left=[],right=[];
+function buildPdfPageColumns(textContent,pageHeight,pageWidth){
+ const left=[],right=[],mid=pageWidth/2;
  for(const item of textContent.items||[]){
   if(!item.str||!item.str.trim())continue;
-  const x=item.transform?.[4]||0,y=pageHeight-(item.transform?.[5]||0);
-  (x<300?left:right).push({x,y,text:item.str.trim()});
+  const x=item.transform?.[4]||0,y=pageHeight-(item.transform?.[5]||0),w=item.width||0;
+  (x<mid?left:right).push({x,y,w,text:item.str.trim()});
  }
  function lines(items){
-  items.sort((a,b)=>Math.abs(a.y-b.y)<3?a.x-b.x:a.y-b.y);
+  items.sort((a,b)=>Math.abs(a.y-b.y)<4?a.x-b.x:a.y-b.y);
   const out=[];
-  for(const item of items){let line=out.find(v=>Math.abs(v.y-item.y)<3);if(!line){line={y:item.y,items:[]};out.push(line);}line.items.push(item);}
-  return out.sort((a,b)=>a.y-b.y).map(v=>v.items.sort((a,b)=>a.x-b.x).map(z=>z.text).join(" "));
+  for(const item of items){
+   let line=out.find(v=>Math.abs(v.y-item.y)<4);
+   if(!line){line={y:item.y,items:[]};out.push(line);}
+   line.items.push(item);
+  }
+  return out.sort((a,b)=>a.y-b.y).map(v=>{
+   const parts=v.items.sort((a,b)=>a.x-b.x);let result="",lastRight=null;
+   for(const p of parts){if(lastRight!==null&&p.x-lastRight>1.2)result+=" ";result+=p.text;lastRight=p.x+p.w;}
+   return result.trim();
+  }).filter(Boolean);
  }
  return [lines(left),lines(right)];
 }
@@ -515,7 +523,7 @@ async function extractTestSourceQuestions(){
    for(let n=1;n<=pdf.numPages;n++){
     status.textContent="PDF टेक्स्ट पढ़ रहे हैं: पेज "+n+" / "+pdf.numPages;
     const page=await pdf.getPage(n),content=await page.getTextContent(),vp=page.getViewport({scale:1});
-    const columns=buildPdfPageColumns(content,vp.height);
+    const columns=buildPdfPageColumns(content,vp.height,vp.width);
     for(const col of columns)for(const q of splitPdfColumnLines(col)){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}
    }
   }
