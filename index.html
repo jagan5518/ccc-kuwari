@@ -529,6 +529,15 @@ function splitPdfColumnLines(lines){
  if(current&&current.body.trim())chunks.push(current.number+". "+current.body.trim());
  return chunks;
 }
+async function ensureTesseractLoaded(status){
+ if(window.Tesseract?.createWorker)return window.Tesseract;
+ const urls=["https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"];
+ for(const url of urls){
+  status.textContent="OCR इंजन लोड हो रहा है…";
+  try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("OCR script load failed"));document.head.appendChild(script);});if(window.Tesseract?.createWorker)return window.Tesseract;}catch(e){}
+ }
+ throw new Error("OCR इंजन लोड नहीं हुआ। इंटरनेट/ब्राउज़र में CDN ब्लॉक हो सकता है। पेज Refresh करके दोबारा प्रयास करें।");
+}
 async function extractTestSourceQuestions(){
  const status=document.getElementById("testSourceStatus"),list=document.getElementById("testSourceQuestionList");
  if(!testSourceFile||!testSourcePages.length){status.textContent="पहले PDF/JPG चुनें और Preview पूरा होने दें।";return;}
@@ -544,9 +553,11 @@ async function extractTestSourceQuestions(){
     for(const col of columns)for(const q of splitPdfColumnLines(col)){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}
    }
   }
-  if(window.Tesseract){
-   status.textContent="PDF टेक्स्ट अधूरा है; OCR से बाकी प्रश्न खोजे जा रहे हैं…";
-   const worker=await Tesseract.createWorker("hin+eng");
+  status.textContent="PDF टेक्स्ट अधूरा है; OCR इंजन शुरू हो रहा है…";
+  const ocrEngine=await ensureTesseractLoaded(status);
+  {
+   status.textContent="OCR चल रहा है: "+testSourcePages.length+" पेज · हिंदी + English";
+   const worker=await ocrEngine.createWorker("hin+eng");
    const optionScore=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;
    for(const item of testSourcePages){
     // Read full page as well as both columns. Some PDFs place an option
