@@ -541,12 +541,12 @@ async function extractTestSourceQuestions(){
     for(const col of columns)for(const q of splitPdfColumnLines(col)){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}
    }
   }
-  if(found.size<10&&window.Tesseract){
+  if(window.Tesseract){
    status.textContent="PDF टेक्स्ट अधूरा है; OCR से बाकी प्रश्न खोजे जा रहे हैं…";
    const worker=await Tesseract.createWorker("hin+eng");
    for(const item of testSourcePages){
     const canvases=[makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
-    for(const canvas of canvases){const result=await worker.recognize(canvas);for(const q of splitDetectedQuestions(result.data.text||"")){const no=Number(q.match(/^\d+/)?.[0]);if(no&&!found.has(no))found.set(no,q);}}
+    for(const canvas of canvases){const result=await worker.recognize(canvas);for(const q of splitDetectedQuestions(result.data.text||"")){const no=Number(q.match(/^\d+/)?.[0]);if(no){const score=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;const prior=found.get(no);if(!prior||score(q)>score(prior))found.set(no,q);}}}
    }
    await worker.terminate();
   }
