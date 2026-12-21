@@ -481,12 +481,15 @@ function renderDetectedQuestion(text,index){
  const parsed=parseDetectedMcq(text);
  const row=document.createElement("div");row.className="question";row.dataset.questionGroup=String(section);
  const top=document.createElement("div");top.style.cssText="display:flex;gap:12px;align-items:center";
- const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px";
+ const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=parsed.hasAll;check.style.cssText="width:24px;height:24px;flex:0 0 24px";
  const title=document.createElement("b");title.textContent="प्रश्न "+number+" चुनें";top.append(check,title);row.append(top);
  const q=document.createElement("textarea");q.setAttribute("data-detected-question","");q.rows=3;q.style.cssText="box-sizing:border-box;width:100%;max-width:100%;margin-top:8px";q.value=parsed.question||text;row.append(q);
  const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px";
  for(const key of ["a","b","c","d"]){const input=document.createElement("input");input.type="text";input.placeholder="विकल्प "+key.toUpperCase();input.setAttribute("data-detected-option",key);input.style.cssText="box-sizing:border-box;width:100%;min-width:0";input.value=parsed.options[key]||"";grid.append(input);}
  row.append(grid);
+ const quality=document.createElement("p");quality.className="muted";quality.style.cssText="margin:8px 0 0;color:"+(parsed.hasAll?"#167044":"#a15b00");
+ quality.textContent=parsed.hasAll?"✓ चारों विकल्प पहचान लिए गए हैं। सही उत्तर फिर भी जाँचें।":"⚠ "+(parsed.detectedCount||0)+"/4 विकल्प ही स्पष्ट मिले। मूल PDF देखकर विकल्प भरें; यह प्रश्न स्वतः चयनित नहीं है।";
+ row.append(quality);
  const answer=document.createElement("select");answer.setAttribute("data-detected-answer","");answer.style.cssText="margin-top:8px;width:100%";answer.innerHTML='<option value="">सही उत्तर चुनें</option><option value="a">A</option><option value="b">B</option><option value="c">C</option><option value="d">D</option>';answer.value=parsed.correct||"";row.append(answer);
  const raw=document.createElement("details");raw.style.marginTop="8px";raw.innerHTML="<summary>PDF से मिला मूल टेक्स्ट देखें</summary>";const rawText=document.createElement("p");rawText.className="muted";rawText.textContent=text;raw.append(rawText);row.append(raw);
  host.appendChild(row);check.addEventListener("change",updateDetectedSelectionCount);
@@ -575,30 +578,31 @@ function updateDetectedSelectionCount(){
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
 function parseDetectedMcq(text){
- let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g," ").trim();
- // Answer-key text is not an option; remove it before looking for A-D boundaries.
+ const original=String(text||"");
+ let source=original.replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g," ").trim();
+ // Remove only explicit answer-key tails; preserve year references and formulas.
  source=source.replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").trim();
- const correctMatch=String(text||"").match(/(?:Ans(?:wer)?\s*[:：-]\s*|(?:सही\s*)?उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
+ const correctMatch=original.match(/(?:Ans(?:wer)?\s*[:：-]\s*|(?:सही\s*)?उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
  const correct=correctMatch?correctMatch[1].toLowerCase():"";
- // Recognize labels in (A), A), A. and A: forms; skip year citations.
+ // Accept conventional option labels only when the letter is a standalone
+ // label. A letter inside a year, formula, or ordinary word is not a marker.
  const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s])([A-D])\s*[).:：])/gi;
  const marks=[];let m;
  while((m=marker.exec(source))!==null){
   const letter=(m[1]||m[2]||"").toLowerCase();
   const start=m[1]?m.index:m.index+m[0].search(/[A-D]/i);
-  // In many BSEB papers the year citation is immediately followed by
-  // the first real option, e.g. "([2018 (A) ..."; do not discard it.
+  if(marks.length&&marks[marks.length-1].letter===letter&&start-marks[marks.length-1].start<3)continue;
   marks.push({letter,start,end:marker.lastIndex});
  }
- // Keep the first forward A-B-C-D sequence. Do not let later answer-key
- // references or repeated letters pull text from one option into another.
+ // Prefer a contiguous A-B-C-D run; never jump over a missing label,
+ // which would otherwise move unrelated text into the wrong option.
  let best=[];
  for(let i=0;i<marks.length;i++){
   if(marks[i].letter!=="a")continue;
-  const seq=[marks[i]];let rank=0;
-  for(let j=i+1;j<marks.length;j++){
-   const next=["a","b","c","d"].indexOf(marks[j].letter);
-   if(next>rank){seq.push(marks[j]);rank=next;if(rank===3)break;}
+  const seq=[marks[i]];let expected=1;
+  for(let j=i+1;j<marks.length&&expected<4;j++){
+   if(marks[j].letter===["a","b","c","d"][expected]){seq.push(marks[j]);expected++;}
+   else if(marks[j].letter==="a")break;
   }
   if(seq.length>best.length)best=seq;
   if(best.length===4)break;
@@ -608,14 +612,11 @@ function parseDetectedMcq(text){
   const question=source.slice(0,best[0].start).trim();
   for(let i=0;i<best.length;i++){
    const key=best[i].letter,next=best[i+1]?.start??source.length;
-   options[key]=source.slice(best[i].end,next)
-    .replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"")
-    .replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"")
-    .replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
+   options[key]=source.slice(best[i].end,next).replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
   }
-  return {question:question.replace(/\s+/g," ").trim(),options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
+  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct,detectedCount:best.length};
  }
- return {question:source.replace(/\s+/g," ").trim(),options,hasAll:false,correct};
+ return {question:source,options,hasAll:false,correct,detectedCount:0};
 }
 function addDetectedRowsToTest(rows){
  const selected=rows.filter(r=>r.querySelector("[data-detected-select]")?.checked);
