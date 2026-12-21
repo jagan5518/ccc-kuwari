@@ -552,20 +552,26 @@ function updateDetectedSelectionCount(){
 }
 function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQuestionRows [data-detected-select]").forEach(x=>x.checked=value);}
 function parseDetectedMcq(text){
- let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ");
- const answerMatch=source.match(/(?:Ans(?:wer)?\s*[:：-]?\s*|उत्तर\s*[:：-]?\s*)\(?\s*([A-D])\s*\)?/i);
+ let source=String(text||"").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/\s+/g," ").trim();
+ const answerMatch=source.match(/(?:Ans(?:wer)?\s*[:：-]\s*|उत्तर\s*[:：-]\s*)\(?\s*([A-D])\s*\)?/i);
  const correct=answerMatch?answerMatch[1].toLowerCase():null;
  if(answerMatch)source=source.slice(0,answerMatch.index).trim();
- source=source.replace(/\s+/g," ").trim();
- const marker=/\(\s*([A-D])\s*\)|\b([A-D])\s*[.)]/gi;
- const matches=[];let m;
- while((m=marker.exec(source))!==null){const letter=(m[1]||m[2]).toLowerCase();if(!matches.some(v=>v.letter===letter))matches.push({letter,start:m.index,end:marker.lastIndex});}
+ const marker=/\(\s*([A-D])\s*\)/gi,all=[];let m;
+ while((m=marker.exec(source))!==null)all.push({letter:m[1].toLowerCase(),start:m.index,end:marker.lastIndex});
+ let chosen=[];
+ for(let i=0;i<all.length;i++){
+  if(all[i].letter!=="a")continue;
+  const seq=[all[i]],need=["b","c","d"];let cursor=i+1;
+  for(const letter of need){const found=all.slice(cursor).findIndex(v=>v.letter===letter);if(found<0)break;const pos=cursor+found;seq.push(all[pos]);cursor=pos+1;}
+  if(seq.length>chosen.length)chosen=seq;
+  if(chosen.length===4)break;
+ }
  const options={};let question=source;
- if(matches.length){
-  question=source.slice(0,matches[0].start).trim();
-  for(let i=0;i<matches.length;i++){
-   const next=matches[i+1],value=source.slice(matches[i].end,next?next.start:source.length).replace(/\s+/g," ").trim();
-   if(value&&!options[matches[i].letter])options[matches[i].letter]=value;
+ if(chosen.length>=2){
+  question=source.slice(0,chosen[0].start).trim();
+  for(let i=0;i<chosen.length;i++){
+   const end=chosen[i+1]?.start??source.length;
+   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim();
   }
  }
  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
