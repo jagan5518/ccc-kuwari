@@ -577,8 +577,8 @@ function parseDetectedMcq(text){
  while((m=marker.exec(source))!==null){
   const letter=(m[1]||m[2]||"").toLowerCase();
   const start=m.index+(m[1]?m[0].indexOf(m[1]):m[0].search(/[A-D]/i));
-  const before=source.slice(Math.max(0,start-26),start);
-  if(/\d{4}[\s,]*$/.test(before))continue;
+  // In many BSEB papers the year citation is immediately followed by
+  // the first real option, e.g. "([2018 (A) ..."; do not discard it.
   marks.push({letter,start,end:marker.lastIndex});
  }
  // Keep the first forward A-B-C-D sequence. Do not let later answer-key
