@@ -567,12 +567,20 @@ function parseDetectedMcq(text){
  const correct=answerMatch?answerMatch[1].toLowerCase():null;
  if(answerMatch)source=source.slice(0,answerMatch.index).trim();
  const marker=/\(\s*([A-D])\s*\)/gi,all=[];let m;
- while((m=marker.exec(source))!==null)all.push({letter:m[1].toLowerCase(),start:m.index,end:marker.lastIndex});
+ while((m=marker.exec(source))!==null){
+  const before=source.slice(Math.max(0,m.index-12),m.index);
+  if(/\d{4}\s*$/.test(before))continue;
+  all.push({letter:m[1].toLowerCase(),start:m.index,end:marker.lastIndex});
+ }
  let chosen=[];
  for(let i=0;i<all.length;i++){
   if(all[i].letter!=="a")continue;
-  const seq=[all[i]],need=["b","c","d"];let cursor=i+1;
-  for(const letter of need){const found=all.slice(cursor).findIndex(v=>v.letter===letter);if(found<0)break;const pos=cursor+found;seq.push(all[pos]);cursor=pos+1;}
+  const seq=[all[i]];let cursor=i+1;
+  for(const letter of ["b","c","d"]){
+   const pos=all.findIndex((v,j)=>j>=cursor&&v.letter===letter);
+   if(pos<0)break;
+   seq.push(all[pos]);cursor=pos+1;
+  }
   if(seq.length>chosen.length)chosen=seq;
   if(chosen.length===4)break;
  }
@@ -581,7 +589,7 @@ function parseDetectedMcq(text){
   question=source.slice(0,chosen[0].start).trim();
   for(let i=0;i<chosen.length;i++){
    const end=chosen[i+1]?.start??source.length;
-   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim();
+   options[chosen[i].letter]=source.slice(chosen[i].end,end).trim().replace(/^[\s\-–—]+|[\s\-–—]+$/g,"");
   }
  }
  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
