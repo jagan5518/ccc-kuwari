@@ -474,8 +474,8 @@ function renderDetectedQuestion(text,index){
   const header=document.createElement("div");header.className="question";header.dataset.questionSection=String(section);
   const top=document.createElement("div");top.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap";
   const title=document.createElement("b");title.textContent="सेक्शन "+(section+1)+" · प्रश्न "+start+"–"+end;
-  const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent="इस सेक्शन के सभी चुनें";
-  toggle.addEventListener("click",()=>{const group=[...host.querySelectorAll('[data-question-group="'+section+'"]')];const select=group.some(r=>!r.querySelector("[data-detected-select]").checked);group.forEach(r=>r.querySelector("[data-detected-select]").checked=select);toggle.textContent=select?"इस सेक्शन के सभी हटाएँ":"इस सेक्शन के सभी चुनें";updateDetectedSelectionCount();});
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent="इस सेक्शन के प्रश्न Test में जोड़ें";
+  toggle.addEventListener("click",()=>addDetectedSectionToTest(section));
   top.append(title,toggle);header.append(top);host.appendChild(header);
  }
  const parsed=parseDetectedMcq(text);
@@ -598,18 +598,30 @@ function parseDetectedMcq(text){
  }
  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct};
 }
-function addSelectedDetectedQuestions(){
- const rows=[...document.querySelectorAll("#detectedQuestionRows [data-question-group]")],selected=rows.filter(r=>r.querySelector("[data-detected-select]").checked);
- if(!selected.length){alert("कम से कम एक प्रश्न चुनें।");return;}
+function addDetectedRowsToTest(rows){
+ const selected=rows.filter(r=>r.querySelector("[data-detected-select]")?.checked);
+ if(!selected.length){alert("इस सेक्शन में कोई प्रश्न चुना नहीं गया है।");return 0;}
  selected.forEach(r=>{
   addTestQuestionRow();const target=document.querySelector("#testQuestionRows [data-question-row]:last-child");
+  if(!target)return;
   target.querySelector("[data-qtext]").value=r.querySelector("[data-detected-question]").value.trim();
   for(const key of ["a","b","c","d"])target.querySelector('[data-opt="'+key+'"]').value=r.querySelector('[data-detected-option="'+key+'"]').value.trim();
   const answer=r.querySelector("[data-detected-answer]").value;if(answer)target.querySelector("[data-correct]").value=answer;
  });
  const msg=document.getElementById("testCreateMessage");
- if(msg)msg.textContent=selected.length+" प्रश्न Test में जोड़े गए। अब प्रश्न, चारों विकल्प और सही उत्तर जाँचें। जिन विकल्पों का बॉक्स खाली है, उन्हें PDF देखकर भरें।";
+ if(msg)msg.textContent=selected.length+" प्रश्न Test में जोड़ दिए गए। अब विकल्प और सही उत्तर जाँचें।";
  document.getElementById("testQuestionRows").scrollIntoView({behavior:"smooth",block:"start"});
+ return selected.length;
+}
+function addDetectedSectionToTest(section){
+ const rows=[...document.querySelectorAll('#detectedQuestionRows [data-question-group="'+section+'"]')];
+ rows.forEach(r=>r.querySelector("[data-detected-select]").checked=true);
+ const count=addDetectedRowsToTest(rows);
+ updateDetectedSelectionCount();
+}
+function addSelectedDetectedQuestions(){
+ const rows=[...document.querySelectorAll("#detectedQuestionRows [data-question-group]")];
+ addDetectedRowsToTest(rows);
 }
 function syncTestStream(){
  const cls=document.getElementById("testCreateClass").value;
