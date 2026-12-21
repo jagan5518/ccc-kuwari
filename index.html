@@ -471,9 +471,9 @@ function renderDetectedQuestion(text,index){
  const row=document.createElement("div");row.className="question";
  const label=document.createElement("label");label.style.cssText="display:flex;gap:12px;align-items:flex-start;margin:0";
  const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px;margin:2px 0 0";
- const body=document.createElement("div");body.style.flex="1";
+ const body=document.createElement("div");body.style.cssText="flex:1 1 0%;min-width:0;width:100%;max-width:100%;";
  const heading=document.createElement("b");heading.textContent="प्रश्न "+index+" चुनें";
- const edit=document.createElement("textarea");edit.setAttribute("data-detected-text","");edit.rows=3;edit.style.marginTop="7px";edit.value=text;
+ const edit=document.createElement("textarea");edit.setAttribute("data-detected-text","");edit.rows=4;edit.style.cssText="display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere;";edit.value=text;
  body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
  check.addEventListener("change",updateDetectedSelectionCount);
 }
