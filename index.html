@@ -468,11 +468,21 @@ function makeOcrColumnCanvas(source,left){
 }
 function renderDetectedQuestion(text,index){
  const host=document.getElementById("detectedQuestionRows");if(!host)return;
- const row=document.createElement("div");row.className="question";
+ const number=Number(String(text).match(/^\s*(\d+)/)?.[1])||Number(index)||1;
+ const section=Math.floor((number-1)/10),start=section*10+1,end=Math.min(start+9,Number(document.getElementById("testCreateMarks")?.value)||70);
+ if(!host.querySelector('[data-question-section="'+section+'"]')){
+  const header=document.createElement("div");header.className="question";header.dataset.questionSection=String(section);
+  const top=document.createElement("div");top.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap";
+  const title=document.createElement("b");title.textContent="सेक्शन "+(section+1)+" · प्रश्न "+start+"–"+end;
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent="इस सेक्शन के सभी चुनें";
+  toggle.addEventListener("click",()=>{const group=[...host.querySelectorAll('[data-question-group="'+section+'"]')];const select=group.some(r=>!r.querySelector("[data-detected-select]").checked);group.forEach(r=>r.querySelector("[data-detected-select]").checked=select);toggle.textContent=select?"इस सेक्शन के सभी हटाएँ":"इस सेक्शन के सभी चुनें";updateDetectedSelectionCount();});
+  top.append(title,toggle);header.append(top);host.appendChild(header);
+ }
+ const row=document.createElement("div");row.className="question";row.dataset.questionGroup=String(section);
  const label=document.createElement("label");label.style.cssText="display:flex;gap:12px;align-items:flex-start;margin:0";
  const check=document.createElement("input");check.type="checkbox";check.setAttribute("data-detected-select","");check.checked=true;check.style.cssText="width:24px;height:24px;flex:0 0 24px;margin:2px 0 0";
  const body=document.createElement("div");body.style.cssText="flex:1 1 0%;min-width:0;width:100%;max-width:100%;";
- const heading=document.createElement("b");heading.textContent="प्रश्न "+index+" चुनें";
+ const heading=document.createElement("b");heading.textContent="प्रश्न "+number+" चुनें";
  const edit=document.createElement("textarea");edit.setAttribute("data-detected-text","");edit.rows=4;edit.style.cssText="display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere;";edit.value=text;
  body.append(heading,edit);label.append(check,body);row.appendChild(label);host.appendChild(row);
  check.addEventListener("change",updateDetectedSelectionCount);
