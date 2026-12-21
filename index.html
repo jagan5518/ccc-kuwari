@@ -544,9 +544,18 @@ async function extractTestSourceQuestions(){
   if(window.Tesseract){
    status.textContent="PDF टेक्स्ट अधूरा है; OCR से बाकी प्रश्न खोजे जा रहे हैं…";
    const worker=await Tesseract.createWorker("hin+eng");
+   const optionScore=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;
    for(const item of testSourcePages){
-    const canvases=[makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
-    for(const canvas of canvases){const result=await worker.recognize(canvas);for(const q of splitDetectedQuestions(result.data.text||"")){const no=Number(q.match(/^\d+/)?.[0]);if(no){const score=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;const prior=found.get(no);if(!prior||score(q)>score(prior))found.set(no,q);}}}
+    // Read full page as well as both columns. Some PDFs place an option
+    // marker or a wrapped line across the column crop boundary.
+    const canvases=[item.canvas,makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
+    for(const canvas of canvases){
+     const result=await worker.recognize(canvas);
+     for(const q of splitDetectedQuestions(result.data.text||"")){
+      const no=Number(q.match(/^\d+/)?.[0]);
+      if(no){const prior=found.get(no);if(!prior||optionScore(q)>optionScore(prior))found.set(no,q);}
+     }
+    }
    }
    await worker.terminate();
   }
