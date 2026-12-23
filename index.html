@@ -559,18 +559,35 @@ async function extractTestSourceQuestions(){
    status.textContent="OCR चल रहा है: "+testSourcePages.length+" पेज · हिंदी + English";
    const worker=await ocrEngine.createWorker("hin+eng");
    const optionScore=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;
-   for(const item of testSourcePages){
-    // Read full page as well as both columns. Some PDFs place an option
-    // marker or a wrapped line across the column crop boundary.
-    const canvases=[item.canvas,makeOcrColumnCanvas(item.canvas,true),makeOcrColumnCanvas(item.canvas,false)];
+   let highResPdf=null;
+   if(testSourceFile.type==="application/pdf"||testSourceFile.name.toLowerCase().endsWith(".pdf")){
+    const bytes=await testSourceFile.arrayBuffer();
+    highResPdf=await pdfjsLib.getDocument({data:new Uint8Array(bytes)}).promise;
+   }
+   for(let idx=0;idx<testSourcePages.length;idx++){
+    const item=testSourcePages[idx];
+    status.textContent="OCR: पेज "+(idx+1)+" / "+testSourcePages.length+" · हाई-रिजॉल्यूशन";
+    let source=item.canvas;
+    // The preview canvas is intentionally small for mobile. Re-render PDFs
+    // at higher resolution for OCR so small Hindi glyphs remain readable.
+    if(highResPdf){
+     const page=await highResPdf.getPage(item.page),vp=page.getViewport({scale:2.35});
+     const hi=document.createElement("canvas");hi.width=Math.ceil(vp.width);hi.height=Math.ceil(vp.height);
+     await page.render({canvasContext:hi.getContext("2d",{willReadFrequently:true}),viewport:vp}).promise;
+     source=hi;
+    }
+    const canvases=[source,makeOcrColumnCanvas(source,true),makeOcrColumnCanvas(source,false)];
     for(const canvas of canvases){
      const result=await worker.recognize(canvas);
-     for(const q of splitDetectedQuestions(result.data.text||"")){
+     const raw=String(result.data.text||"");
+     for(const q of splitDetectedQuestions(raw)){
       const no=Number(q.match(/^\d+/)?.[0]);
       if(no){const prior=found.get(no);if(!prior||optionScore(q)>optionScore(prior))found.set(no,q);}
      }
     }
+    if(source!==item.canvas){source.width=1;source.height=1;}
    }
+   await worker.terminate();
    await worker.terminate();
   }
   testSourceExtracted=[...found.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
