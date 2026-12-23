@@ -608,38 +608,37 @@ function selectAllDetectedQuestions(value){document.querySelectorAll("#detectedQ
 function parseDetectedMcq(text){
  const original=String(text||"");
  let source=original.replace(/[（]/g,"(").replace(/[）]/g,")").replace(/\u00a0/g," ").replace(/[ \t]+/g," ").replace(/\s*\n\s*/g," ").trim();
- source=source.replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").trim();
- const answerMatch=original.match(/(?:^|\s)(?:Ans(?:wer)?|उत्तर)\s*[:：-]\s*(.+?)\s*$/i);
- const answerText=answerMatch?answerMatch[1].replace(/^\(?([A-D])\)?\s*[:：-]?\s*/i,"").trim():"";
- const answerLetter=answerMatch?answerMatch[1].match(/^\(?([A-D])\)?(?:\s|$|[:：-])/i):null;
- let correct=answerLetter?answerLetter[1].toLowerCase():"";
- const marker=/(?:\(\s*([A-D])\s*\)|(?:^|[\s])([A-D])\s*[).:：])/gi;
+ const answerMatch=original.match(/(?:^|\s)(?:Ans(?:wer)?|उत्तर|सही\s*उत्तर)\s*[:：-]\s*(.+?)\s*$/i);
+ const answerRaw=answerMatch?answerMatch[1].trim():"";
+ source=source.replace(/\s*(?:Ans(?:wer)?|उत्तर|सही\s*उत्तर)\s*[:：-].*$/i,"").trim();
+ const mapLabel=v=>({a:"a",b:"b",c:"c",d:"d","क":"a","ख":"b","ग":"c","घ":"d"}[String(v||"").toLowerCase()]||"");
+ const answerLetterMatch=answerRaw.match(/^\(?\s*([A-Dकखगघ])\s*\)?(?:\s|$|[:：-])/i);
+ let correct=answerLetterMatch?mapLabel(answerLetterMatch[1]):"";
+ const answerText=answerRaw.replace(/^\(?\s*[A-Dकखगघ]\s*\)?\s*[:：-]?\s*/i,"").trim();
+ // Accept both English A-D and Hindi क-ख-ग-घ labels, including OCR variants.
+ const marker=/(?:\(\s*([A-Dकखगघ])\s*\)|(?:^|[\s])([A-Dकखगघ])\s*[).:：])/gi;
  const marks=[];let m;
  while((m=marker.exec(source))!==null){
-  const letter=(m[1]||m[2]||"").toLowerCase(),start=m[1]?m.index:m.index+m[0].search(/[A-D]/i);
-  // Ignore repeated OCR detections of the same label in the same position.
+  const letter=mapLabel(m[1]||m[2]),start=m[1]?m.index:m.index+m[0].search(/[A-Dकखगघ]/i);
+  if(!letter)continue;
   if(marks.some(v=>v.letter===letter&&Math.abs(v.start-start)<3))continue;
   marks.push({letter,start,end:marker.lastIndex});
  }
  const options={a:"",b:"",c:"",d:""};
- // Keep non-consecutive labels (e.g. A and C) in their actual slots.
- // Missing B/D remain blank rather than shifting C into B.
  const usable=marks.filter((v,i)=>!marks.slice(0,i).some(p=>p.letter===v.letter));
  if(usable.length){
   const question=source.slice(0,usable[0].start).trim();
   for(let i=0;i<usable.length;i++){
    const key=usable[i].letter,next=usable[i+1]?.start??source.length;
-   options[key]=source.slice(usable[i].end,next).replace(/\s*(?:Ans(?:wer)?|सही\s*)?उत्तर\s*[:：].*$/i,"").replace(/\s*Ans(?:wer)?\s*[:：-].*$/i,"").replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
+   options[key]=source.slice(usable[i].end,next).replace(/^[\s\-–—:]+|[\s\-–—]+$/g,"").trim();
   }
-  if(!correct&&answerText){
-   const norm=v=>String(v||"").toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,"");
-   const wanted=norm(answerText);
-   for(const key of ["a","b","c","d"]){const candidate=norm(options[key]);if(candidate&&(candidate===wanted||candidate.includes(wanted)||wanted.includes(candidate))){correct=key;break;}}
-  }
-  return {question,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct,detectedCount:usable.length};
  }
- if(!correct&&answerText){const norm=v=>String(v||"").toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,"");const wanted=norm(answerText);for(const key of ["a","b","c","d"]){const candidate=norm(options[key]);if(candidate&&(candidate===wanted||candidate.includes(wanted)||wanted.includes(candidate))){correct=key;break;}}}
- return {question:source,options,hasAll:false,correct,detectedCount:0};
+ if(!correct&&answerText){
+  const norm=v=>String(v||"").toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,"");
+  const wanted=norm(answerText);
+  for(const key of ["a","b","c","d"]){const candidate=norm(options[key]);if(candidate&&(candidate===wanted||candidate.includes(wanted)||wanted.includes(candidate))){correct=key;break;}}
+ }
+ return {question:usable.length?source.slice(0,usable[0].start).trim():source,options,hasAll:["a","b","c","d"].every(k=>!!options[k]),correct,detectedCount:usable.length};
 }
 function addDetectedRowsToTest(rows){
  const selected=rows.filter(r=>r.querySelector("[data-detected-select]")?.checked);
