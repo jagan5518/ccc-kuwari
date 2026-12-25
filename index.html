@@ -83,16 +83,15 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 </div>
 <div class="card" style="margin-top:16px;background:#f8fbff">
  <h3>PDF / JPG प्रश्नपत्र अपलोड और Preview</h3>
- <p class="muted">पूरी PDF या JPG/PNG अपलोड करें। पहले Preview देखें, फिर OCR से प्रश्न पहचानें और चुने हुए प्रश्न नीचे Test में जोड़ें।</p>
+ <p class="muted">PDF या JPG/PNG को केवल संदर्भ के लिए अपलोड करें। Preview देखकर प्रश्न नीचे मैन्युअली भरें। OCR बंद है ताकि गलत पहचाने गए प्रश्न Test में न जुड़ें।</p>
  <label for="testSourceFile">प्रश्नपत्र चुनें</label>
  <input id="testSourceFile" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,.jpg,.jpeg,.png" onchange="previewTestSourceFile()">
  <small class="muted">PDF, JPG या PNG · अधिकतम 15 MB</small>
  <div id="testSourceStatus" class="muted" style="margin-top:8px">अभी कोई फाइल नहीं चुनी गई है।</div>
  <div id="testSourcePreview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px"></div>
- <button class="secondary" type="button" style="margin-top:12px" onclick="extractTestSourceQuestions()">Preview से प्रश्न पहचानें (OCR)</button>
- <div id="testSourceQuestionList" style="margin-top:12px"></div>
+ <div class="muted" style="margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px">मैनुअल मोड चालू है · PDF Preview देखकर नीचे प्रश्न, चारों विकल्प और सही उत्तर स्वयं भरें।</div>
 </div>
-<div class="row" style="margin-top:14px;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>प्रश्न तैयार करें (सुझाया गया तरीका)</b><button class="secondary" type="button" onclick="addTenTestQuestionRows()">+ 10 प्रश्न एक साथ जोड़ें</button></div><p class="muted">PDF ऊपर संदर्भ के लिए खुली रहेगी। नीचे प्रत्येक प्रश्न, A–D विकल्प और सही उत्तर अलग-अलग भरें। OCR केवल सहायक है; गलत OCR टेक्स्ट को सीधे टेस्ट में न जोड़ें।</p>
+<div class="row" style="margin-top:14px;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>प्रश्न तैयार करें (मैनुअल एंट्री)</b><button class="secondary" type="button" onclick="addTenTestQuestionRows()">+ 10 प्रश्न एक साथ जोड़ें</button></div><p class="muted">हर प्रश्न का टेक्स्ट, A–D विकल्प और सही उत्तर स्वयं भरें। पहले 10 प्रश्न जोड़ें, फिर जरूरत के अनुसार अगले 10 जोड़ें। Save करने से पहले सभी उत्तर जाँचें।</p>
 <div id="testQuestionRows"></div>
 <button class="primary" style="margin-top:14px" onclick="saveAdminTest()">Save Test & Questions</button>
 <div id="testCreateMessage" class="muted" style="margin-top:10px"></div>
