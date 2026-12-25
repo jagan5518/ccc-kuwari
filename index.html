@@ -466,6 +466,22 @@ function makeOcrColumnCanvas(source,left){
  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,h);
  ctx.drawImage(source,left?0:half,0,half,h,pad,0,half,h);return canvas;
 }
+function prepareOcrCanvas(source){
+ const scale=1.35,canvas=document.createElement("canvas");
+ canvas.width=Math.round(source.width*scale);canvas.height=Math.round(source.height*scale);
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+ ctx.drawImage(source,0,0,canvas.width,canvas.height);
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height),d=image.data;
+ // Grayscale + gentle contrast enhancement; avoid hard thresholding Hindi matras.
+ for(let i=0;i<d.length;i+=4){
+  const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  const value=Math.max(0,Math.min(255,(gray-128)*1.22+128));
+  d[i]=d[i+1]=d[i+2]=value;d[i+3]=255;
+ }
+ ctx.putImageData(image,0,0);return canvas;
+}
 function renderDetectedQuestion(text,index){
  const host=document.getElementById("detectedQuestionRows");if(!host)return;
  const number=Number(String(text).match(/^\s*(\d+)/)?.[1])||Number(index)||1;
@@ -558,7 +574,12 @@ async function extractTestSourceQuestions(){
   {
    status.textContent="OCR चल रहा है: "+testSourcePages.length+" पेज · हिंदी + English";
    const worker=await ocrEngine.createWorker("hin+eng");
-   const optionScore=t=>(String(t).match(/(?:\(\s*[A-D]\s*\)|(?:^|\s)[A-D]\s*[).:：])/gi)||[]).length;
+   const optionScore=t=>{
+    const v=String(t||"");
+    const labels=(v.match(/(?:\(\s*[A-Dकखगघ]\s*\)|(?:^|\s)[A-Dकखगघ]\s*[).:：])/gi)||[]).length;
+    const hindi=(v.match(/[\u0900-\u097F]/g)||[]).length;
+    return labels*80+Math.min(hindi,500)*.15+Math.min(v.length,1800)*.01;
+   };
    let highResPdf=null;
    if(testSourceFile.type==="application/pdf"||testSourceFile.name.toLowerCase().endsWith(".pdf")){
     const bytes=await testSourceFile.arrayBuffer();
@@ -576,7 +597,9 @@ async function extractTestSourceQuestions(){
      await page.render({canvasContext:hi.getContext("2d",{willReadFrequently:true}),viewport:vp}).promise;
      source=hi;
     }
-    const canvases=[source,makeOcrColumnCanvas(source,true),makeOcrColumnCanvas(source,false)];
+    const left=makeOcrColumnCanvas(source,true),right=makeOcrColumnCanvas(source,false);
+    // OCR each column after mild upscaling/contrast enhancement, plus a full-page pass.
+    const canvases=[source,prepareOcrCanvas(left),prepareOcrCanvas(right)];
     for(const canvas of canvases){
      const result=await worker.recognize(canvas);
      const raw=String(result.data.text||"");
@@ -584,10 +607,11 @@ async function extractTestSourceQuestions(){
       const no=Number(q.match(/^\d+/)?.[0]);
       if(no){const prior=found.get(no);if(!prior||optionScore(q)>optionScore(prior))found.set(no,q);}
      }
+     if(canvas!==source){canvas.width=1;canvas.height=1;}
     }
+    left.width=1;left.height=1;right.width=1;right.height=1;
     if(source!==item.canvas){source.width=1;source.height=1;}
    }
-   await worker.terminate();
    await worker.terminate();
   }
   testSourceExtracted=[...found.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
