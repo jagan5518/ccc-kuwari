@@ -57,10 +57,10 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
 <section class="section"><div class="sectionhead"><h2>Student Services</h2><span class="muted">विद्यार्थी सुविधाएँ</span></div>
 <div class="actions">
 <button class="action" onclick="openModal('loginModal')"><span>👤</span><b>Student Login</b><small class="muted">विद्यार्थी लॉगिन</small></button>
-<button class="action" onclick="openModal('testModal')"><span>📝</span><b>Online Test</b><small class="muted">डेमो परीक्षा दें</small></button>
+<button class="action" onclick="openOnlineTests()"><span>📝</span><b>Online Test</b><small class="muted">डेमो परीक्षा दें</small></button>
 <button class="action" onclick="openNotes()"><span>📚</span><b>PDF Notes</b><small class="muted">अध्ययन सामग्री</small></button>
 <button class="action" onclick="openModal('admissionModal')"><span>🧾</span><b>Online Admission</b><small class="muted">प्रवेश आवेदन</small></button>
-<button class="action" onclick="openModal('feeModal')"><span>💳</span><b>Fee Management</b><small class="muted">फीस स्थिति</small></button>
+<button class="action" onclick="openFeeManagement()"><span>💳</span><b>Fee Management</b><small class="muted">फीस स्थिति</small></button>
 <button class="action" onclick="openModal('paymentModal')"><span>📲</span><b>UPI Payment</b><small class="muted">UPI ID और रसीद</small></button>
 <button class="action" onclick="openModal('adminModal')"><span>🛡️</span><b>Admin Panel</b><small class="muted">प्रशासन लॉगिन</small></button>
 </div></section>
@@ -163,9 +163,9 @@ footer{background:#102f55;color:#e5eef8;padding:24px 18px;text-align:center;font
   <b>CREATIVE COACHING CLASSES</b>
   <p class="muted">UPI ID (आपके दिए विवरण के अनुसार)</p>
   <div class="row" style="justify-content:center"><b id="upiValue">9523514806-8@ibl</b><button class="secondary" onclick="copyUpi()">Copy</button></div>
-  <img src="upi_payment_qr.png" alt="Creative Coaching Classes UPI payment QR code" style="display:block;width:220px;max-width:100%;height:auto;margin:16px auto;background:white;padding:8px;border-radius:10px">
+  <div class="muted" style="margin:16px auto;padding:14px;background:white;border:1px dashed var(--line);border-radius:10px">UPI QR कोड अभी वेबसाइट पर उपलब्ध नहीं है। भुगतान से पहले UPI ऐप में प्राप्तकर्ता का नाम अवश्य जाँचें।</div>
   <p class="muted">अपने UPI ऐप से QR स्कैन करें और भुगतान से पहले स्क्रीन पर payee का नाम ध्यान से जाँचें।</p>
-  <a class="secondary" href="upi_payment_qr.png" download="Creative-Coaching-UPI-QR.png" style="display:inline-block;text-decoration:none">Download QR Code</a>
+
 </div>
 <p class="muted">सुरक्षा सूचना: यह QR आपके दिए UPI ID से बनाया गया है; UPI खाते का स्वामित्व स्वतंत्र रूप से सत्यापित नहीं हुआ है। QR स्कैन करने पर भी भुगतान तभी करें जब UPI ऐप सही प्राप्तकर्ता नाम दिखाए। ऐप भुगतान की पुष्टि अपने-आप नहीं करता।</p>
 <p class="muted">भुगतान करने के बाद विद्यार्थी अपने Login से विवरण भेजें। Admin बैंक/UPI में वास्तविक क्रेडिट जाँचकर ही Paid करेगा।</p>
@@ -192,7 +192,7 @@ let selectedClass="10", currentLang="hi";
 const translations={hi:{welcome:"आपकी सफलता की शुरुआत यहीं से",subjects:"कक्षा",choose:"अपनी कक्षा चुनें / Select Class"},en:{welcome:"Your success starts here",subjects:"Subjects for Class",choose:"Select your class"}};
 function selectClass(c){selectedClass=c;document.querySelectorAll(".classbtn").forEach(b=>b.classList.toggle("active",b.dataset.class===c));document.getElementById("subjectTitle").textContent=(currentLang==="hi"?"कक्षा ":"Class ")+c+(currentLang==="hi"?" के विषय":" Subjects");document.getElementById("subjects").innerHTML=subjectsByClass[c].map(s=>`<div class="subject">${s}</div>`).join("");}
 function toggleLang(){currentLang=currentLang==="hi"?"en":"hi";document.documentElement.lang=currentLang;document.getElementById("welcome").textContent=translations[currentLang].welcome;selectClass(selectedClass);}
-function openModal(id){if(id==="testModal"){alert("Online Test अभी सुरक्षित परीक्षा प्रणाली तैयार होने तक बंद है। कृपया Admin की सूचना की प्रतीक्षा करें।");return;}closeModals();document.getElementById(id).classList.add("show")}
+function openModal(id){if(id==="testModal"){openOnlineTests();return;}closeModals();document.getElementById(id).classList.add("show")}\nfunction openOnlineTests(){if(!activeUser||activeProfile?.role!=="student"){openModal("loginModal");authMessage("authMessage","Online Test देखने के लिए Student Login करें।",true);return;}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});loadAvailableTests();}\nfunction openFeeManagement(){if(!activeUser||activeProfile?.role!=="student"){openModal("loginModal");authMessage("authMessage","अपनी फीस स्थिति देखने और भुगतान विवरण जमा करने के लिए Student Login करें।",true);return;}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});loadStudentDashboard();}
 function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("show"))}
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals()}));
 function studentLogin(){let n=document.getElementById("studentName").value.trim(),id=document.getElementById("studentId").value.trim(),c=document.getElementById("loginClass").value;if(!n||id.length<4){alert("कृपया नाम और कम से कम 4 अक्षर/अंक का Demo ID भरें।");return}closeModals();document.getElementById("studentPanel").classList.remove("hidden");document.getElementById("studentWelcome").textContent=`स्वागत है, ${n} (${id})`;document.getElementById("dashClass").textContent=c;document.getElementById("studentPanel").scrollIntoView({behavior:"smooth"});}
